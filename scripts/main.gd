@@ -406,8 +406,15 @@ func interact(id:String)->void:
 			else:dialog("Ibu Chaca",personal_line(id),[opt("Ngobrol · 10 menit","social_chaca"),opt("Terima kasih, Bu","close")])
 		"ratna":
 			var welcome:String="Mau makan apa? Pilih nasi dan lauk sendiri." if visits==0 else "Eh, "+str(profile["name"])+"! Mampir lagi, ya."
-			if minute<420 or minute>=1230:dialog("Bu Ratna","Warung tutup dahulu. Besok buka pukul 07.00.",[opt("Baik, Bu","close")])
-			else:dialog("Warteg Ratna",welcome,[opt("Pilih nasi, lauk & minuman","meal_menu"),opt("Tanya pekerjaan · Rp35.000/shift","work_offer",not can_work()),opt("Ngobrol · 10 menit","social_ratna"),opt("Pamit","close")])
+			var emergency:bool=stage==3 and cash<12000
+			if minute<420 or minute>=1230:
+				var closed_choices:Array=[opt("Baik, Bu","close")]
+				if emergency:closed_choices.insert(0,opt("Terima bantuan makan darurat","emergency_meal"))
+				dialog("Bu Ratna","Warung tutup dahulu. Besok buka pukul 07.00." + (" Kamu terlihat belum sempat makan. Ibu siapkan satu porsi bantuan agar kamu bisa melanjutkan orientasi." if emergency else ""),closed_choices)
+			else:
+				var ratna_choices:Array=[opt("Pilih nasi, lauk & minuman","meal_menu"),opt("Tanya pekerjaan · Rp35.000/shift","work_offer",not can_work()),opt("Ngobrol · 10 menit","social_ratna"),opt("Pamit","close")]
+				if emergency:ratna_choices.insert(0,opt("Minta bantuan makan darurat","emergency_meal"))
+				dialog("Warteg Ratna",welcome,ratna_choices)
 		"alim":dialog("Pak Alim",personal_line(id),[opt("Belanja","shop_madura"),opt("Ngobrol · 10 menit","social_alim"),opt("Pamit","close")])
 		"bimo":
 			if minute>=540 and minute<1200:dialog("Mas Bimo",personal_line(id),[opt("Belanja elektronik","shop_electronics"),opt("Ngobrol · 10 menit","social_bimo"),opt("Pamit","close")])
@@ -483,6 +490,11 @@ func handle_action(id:String)->void:
 			study_count+=1;energy=maxi(0,energy-5);advance_time(25);close_dialog();hud.show_toast("Persiapan orientasi · "+str(study_count)+" kali belajar")
 		"rest":
 			energy=mini(100,energy+6);advance_time(15);close_dialog();hud.show_toast("Istirahat · Energi +6")
+		"emergency_meal":
+			if stage==3 and cash<12000:
+				stage=4;food=maxf(food,65);water=maxf(water,55);visits+=1
+				close_dialog();refresh();hud.show_toast("Bantuan makan dari Bu Ratna · Tutorial makan selesai")
+			else:close_dialog()
 		"work_offer":
 			if can_work():dialog("Shift pertama","Bu Ratna butuh bantuan untuk tiga pesanan.\nWaktu 75 menit · energi -20 · upah maksimal Rp35.000.",[opt("Mulai shift","work_start"),opt("Batal","close")])
 			else:close_dialog()
@@ -976,6 +988,10 @@ func self_test()->void:
 	ok=expect(player.stick.length()>.1 and hud.joystick_hint.visible,"synthetic mobile touch movement") and ok
 	touch.pressed=false;player._unhandled_input(touch)
 	ok=expect(player.stick==Vector2.ZERO,"touch release clears input") and ok
+	# Critical recovery: tutorial remains mandatory, but a closed warteg and zero cash cannot softlock stage 3.
+	new_game();stage=3;minute=1439;cash=0;food=10;water=8
+	handle_action("emergency_meal")
+	ok=expect(stage==4 and cash==0 and food>=65 and water>=55 and visits==1,"stage-three emergency meal recovers a zero-cash player after warteg closing") and ok
 	# P2 functional checks, including transaction validation and persistent room customization.
 	hud.set_mobile(false)
 	profile=DEFAULT_PROFILE.duplicate(true);new_game();stage=3
