@@ -53,6 +53,8 @@ var work_correct:int=0
 var order_idx:int=0
 var testing:bool=false
 var low_detail:bool=OS.has_feature("mobile")
+var game_started:bool=false
+var save_load_error:String=""
 
 func _ready() -> void:
 	lighting()
@@ -566,21 +568,74 @@ func new_game(update_profile:bool=true)->void:
 
 func save_game(path:String=SAVE_PATH)->bool:
 	if testing and path==SAVE_PATH:path="user://p3_self_test.json"
-	var file:=FileAccess.open(path,FileAccess.WRITE)
-	if file==null:return false
 	var p:=player.global_position
 	var data:Dictionary={"version":4,"relations":relations,"wardrobe":wardrobe,"weekly_allowance":weekly_allowance,"academic_points":academic_points,"academic_count":academic_count,"academic_day":academic_day,"last_quiz_score":last_quiz_score,"low_detail":low_detail,"food":food,"water":water,"inventory":inventory,"decorations":decorations,"profile":profile,"zone":zone,"roommate_memory":roommate_memory,"carrying":carrying,"day":day,"minute":minute,"cash":cash,"energy":energy,"stage":stage,"visits":visits,"friend_count":friend_count,"study_count":study_count,"work_day":work_day,"position":[p.x,p.y,p.z],"camera_yaw":player.camera_yaw}
-	file.store_string(JSON.stringify(data));file.close();return true
+	var temporary:String=path+".tmp"
+	var file:=FileAccess.open(temporary,FileAccess.WRITE)
+	if file==null:return false
+	file.store_string(JSON.stringify(data));file.flush();file.close()
+	var parsed:Variant=JSON.parse_string(FileAccess.get_file_as_string(temporary))
+	if not parsed is Dictionary or not validate_save_data(parsed):DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary));return false
+	if FileAccess.file_exists(path):
+		var source:String=ProjectSettings.globalize_path(path)
+		var backup:String=ProjectSettings.globalize_path(path+".bak")
+		if DirAccess.copy_absolute(source,backup)!=OK:DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary));return false
+	if FileAccess.file_exists(path):DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var result:int=DirAccess.rename_absolute(ProjectSettings.globalize_path(temporary),ProjectSettings.globalize_path(path))
+	if result!=OK:
+		if FileAccess.file_exists(path+".bak"):
+			DirAccess.copy_absolute(ProjectSettings.globalize_path(path+".bak"),ProjectSettings.globalize_path(path))
+		return false
+	return true
+
+func validate_save_data(data:Dictionary)->bool:
+	var version:Variant=data.get("version",null)
+	if not version is int or int(version) not in [2,3,4]:return false
+	for key in ["profile","relations","wardrobe","inventory","decorations","roommate_memory"]:
+		if data.has(key) and not data[key] is Dictionary:return false
+	for key in ["day","minute","cash","energy","stage","visits","friend_count","study_count","work_day","weekly_allowance","academic_points","academic_count","academic_day","last_quiz_score"]:
+		if data.has(key) and not (data[key] is int or data[key] is float):return false
+	for key in ["food","water","camera_yaw"]:
+		if data.has(key) and not (data[key] is int or data[key] is float):return false
+	for key in ["low_detail","carrying"]:
+		if data.has(key) and not data[key] is bool:return false
+	if data.has("zone") and not data["zone"] is String:return false
+	if data.has("position"):
+		if not data["position"] is Array or data["position"].size()!=3:return false
+		for coordinate in data["position"]:
+			if not (coordinate is int or coordinate is float):return false
+	for key in ["inventory","wardrobe","decorations","roommate_memory","relations"]:
+		var values:Dictionary=data.get(key,{})
+		for value in values.values():
+			if key=="inventory" and not (value is int or value is float):return false
+			if key in ["wardrobe","decorations"] and not value is bool:return false
+			if key in ["roommate_memory","relations"] and not value is Dictionary:return false
+	return true
 
 func load_game(path:String=SAVE_PATH)->bool:
-	if path==SAVE_PATH:path=existing_save_path()
-	if not FileAccess.file_exists(path):return false
-	var file:=FileAccess.open(path,FileAccess.READ)
-	if file==null:return false
-	var parsed:Variant=JSON.parse_string(file.get_as_text());file.close()
-	if not parsed is Dictionary:return false
-	var data:Dictionary=parsed
-	if int(data.get("version",0)) not in [2,3,4]:return false
+	save_load_error=""
+	var candidates:Array[String]=[]
+	if path==SAVE_PATH:
+		candidates=[SAVE_PATH,SAVE_PATH+".bak",LEGACY_SAVE,LEGACY_SAVE+".bak",P2_SAVE,P2_SAVE+".bak"]
+		var base:String=OS.get_user_data_dir().get_base_dir()
+		candidates.append(base.path_join("Empat Tahun — P3").path_join("empat_tahun_p3.json"))
+		candidates.append(base.path_join("Empat Tahun — P3").path_join("empat_tahun_p3.json.bak"))
+		candidates.append(base.path_join("Empat Tahun — P2").path_join("empat_tahun_p2.json"))
+		candidates.append(base.path_join("Empat Tahun — P1").path_join("empat_tahun_p1.json"))
+	else:candidates=[path,path+".bak"]
+	var data:Dictionary={}
+	var loaded_path:String=""
+	for candidate in candidates:
+		if not FileAccess.file_exists(candidate):continue
+		var parsed:Variant=JSON.parse_string(FileAccess.get_file_as_string(candidate))
+		if not parsed is Dictionary:continue
+		var candidate_data:Dictionary=parsed
+		if int(candidate_data.get("version",0))>4:
+			save_load_error="Simpanan dibuat oleh versi game yang lebih baru. File asli tidak diubah."
+			continue
+		if not validate_save_data(candidate_data):continue
+		data=candidate_data;loaded_path=candidate;break
+	if loaded_path=="":return false
 	profile=normalize_profile(data.get("profile",{}))
 	relations.clear()
 	var stored_rel:Dictionary=data.get("relations",{})
@@ -624,7 +679,7 @@ func load_game(path:String=SAVE_PATH)->bool:
 	set_zone(saved_zone,at)
 	player.camera_yaw=float(data.get("camera_yaw",0));clock_accum=0
 	for n in npcs.values():n.update_schedule(minute,true)
-	refresh();return true
+	refresh();game_started=true;return true
 
 func open_cart(store:String)->void:
 	cart_store=store
