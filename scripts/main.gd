@@ -209,7 +209,7 @@ func _unhandled_key_input(event:InputEvent)->void:
 				if not pause_active():handle_action("agenda")
 			KEY_ESCAPE:
 				if creator.is_open():creator.close();title_screen()
-				elif hud.is_open():close_dialog()
+				elif hud.is_open() and hud.dialog_dismissible:close_dialog()
 				else:handle_action("menu")
 			KEY_R:
 				if not pause_active():handle_action("relations")
@@ -297,10 +297,10 @@ func target_label(id:String)->String:
 	if id.begins_with("decor_"):return "Atur dekorasi kamar"
 	return ""
 
-func dialog(title_text:String,body:String,choices:Array)->void:
+func dialog(title_text:String,body:String,choices:Array,dismissible:bool=true)->void:
 	player.locked=true
 	player.reset_touch()
-	hud.show_dialog(title_text,body,choices)
+	hud.show_dialog(title_text,body,choices,dismissible)
 
 func close_dialog()->void:
 	quiz_active=false
@@ -312,7 +312,7 @@ func close_dialog()->void:
 func title_screen()->void:
 	var choices:Array=[opt("Buat karakter & mulai","start")]
 	if has_save():choices.append(opt("Lanjutkan permainan","load"))
-	dialog("EMPAT TAHUN","HARI 1 · H-7 Orientasi Mahasiswa Baru\n\nSebuah perjalanan baru dimulai di Buitenzorg. Buat karakter, temui Ibu Chaca, dan kenali penghuni Kos Bone.",choices)
+	dialog("EMPAT TAHUN","HARI 1 · H-7 Orientasi Mahasiswa Baru\n\nSebuah perjalanan baru dimulai di Buitenzorg. Buat karakter, temui Ibu Chaca, dan kenali penghuni Kos Bone.",choices,false)
 
 func accept_character(value:Dictionary)->void:
 	profile=normalize_profile(value)
@@ -374,7 +374,7 @@ func interact(id:String)->void:
 		else:dialog("Koper","Barangmu sudah tertata.",[opt("Tutup","close")])
 		return
 	if id.begins_with("bed_"):
-		if stage<4:dialog("Tempat tidur","Selesaikan agenda awal dahulu.",[opt("Baik","close")])
+		if stage<1:dialog("Tempat tidur","Temui Ibu Chaca dan terima kunci kamar dahulu.",[opt("Baik","close")])
 		else:dialog("Tempat tidur","Akhiri hari, pulihkan energi dan simpan progres?",[opt("Tidur sampai besok pagi","sleep"),opt("Belum","close")])
 		return
 	if id.begins_with("desk_"):
@@ -502,7 +502,7 @@ func handle_action(id:String)->void:
 				for n in npcs.values():n.update_schedule(minute,true)
 				set_zone(assigned(),neighborhood.bed_at(assigned()))
 				save_game()
-				dialog("Hari %d · Pagi" % day,"Hari baru di Kos Bone. Kunjungi Institut Buitenzorg untuk latihan PKU dan kenalan dengan dosen. Anggaran baru masuk setiap tujuh hari.",[opt("Mulai hari","close")])
+				dialog("Hari %d · Pagi" % day,"Hari baru di Kos Bone. Kunjungi Institut Buitenzorg untuk latihan PKU dan kenalan dengan dosen. Anggaran baru masuk setiap tujuh hari.",[opt("Mulai hari","close")],false)
 			else:close_dialog()
 		"menu":dialog("Menu","Permainan dijeda. Simpan progres sebelum keluar.",[opt("Lanjut","close"),opt("Simpan progres","save"),opt("Muat simpanan","load",not has_save()),opt("Kontrol PC / HP","toggle_mobile"),opt("Grafis: "+("Hemat" if low_detail else "Standar"),"toggle_graphics"),opt("Mulai baru","confirm_reset")])
 		"save":
