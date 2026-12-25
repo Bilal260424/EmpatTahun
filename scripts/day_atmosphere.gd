@@ -63,7 +63,8 @@ static func weather_for(day:int,minute:int)->String:
 
 func update(delta:float,day:int,minute:int,at:Vector3,outdoors:bool,low_detail:bool)->void:
 	var next:String=weather_for(day,minute)
-	if last_day!=day or last_minute!=minute or next!=current_weather:
+	var clock_changed:bool=last_day!=day or last_minute!=minute or next!=current_weather
+	if clock_changed:
 		last_day=day;last_minute=minute;current_weather=next
 		label_text=WEATHER_NAMES[next]
 	var storm:float=1.0 if current_weather=="rain" else (.55 if current_weather=="cloudy" else 0.0)
@@ -79,6 +80,7 @@ func update(delta:float,day:int,minute:int,at:Vector3,outdoors:bool,low_detail:b
 	if rain.amount!=target_amount:rain.amount=target_amount
 	if render_clock<.16:return
 	render_clock=0.0
+	if not clock_changed and is_equal_approx(cloud_haze,storm):return
 	var top:Color=Color("#25384c").lerp(Color("#6395bd"),light_fraction).lerp(Color("#778a93"),cloud_haze*.8)
 	var horizon:Color=Color("#747d83").lerp(Color("#ebdfc5"),light_fraction).lerp(Color("#db9170"),warm*.65).lerp(Color("#aeb9b8"),cloud_haze*.65)
 	sky_material.sky_top_color=top
