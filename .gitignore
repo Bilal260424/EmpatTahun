@@ -1,0 +1,28 @@
+# Godot generated cache and temporary files
+.godot/
+.import/
+.mono/
+# Exported builds (not source)
+build/
+builds/
+exports/
+*.apk
+*.aab
+*.ipa
+*.exe
+*.pck
+# Local export credentials and secrets
+export_credentials.cfg
+.env
+.env.*
+!.env.example
+# Blender / Python / editor temporary files
+*.blend1
+*.blend2
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.tmp
