@@ -22,6 +22,7 @@ var academic_count:int=0
 var academic_day:int=0
 var quiz_index:int=0
 var quiz_correct:int=0
+var quiz_option_order:Array[int]=[]
 var quiz_feedback:PackedStringArray=[]
 var quiz_active:bool=false
 var last_quiz_score:int=-1
@@ -231,6 +232,9 @@ func _unhandled_key_input(event:InputEvent)->void:
 			KEY_R:
 				if not pause_active():handle_action("relations")
 			KEY_T:hud.set_mobile(not hud.mobile_mode)
+
+func can_spend_time(amount:int)->bool:
+	return amount>0 and minute+amount<=1439
 
 func advance_time(amount:int)->void:
 	var prev:int=minute
@@ -510,7 +514,8 @@ func handle_action(id:String)->void:
 		"study":
 			study_count+=1;energy=maxi(0,energy-5);advance_time(25);close_dialog();hud.show_toast("Persiapan orientasi · "+str(study_count)+" kali belajar")
 		"rest":
-			energy=mini(100,energy+6);advance_time(15);close_dialog();hud.show_toast("Istirahat · Energi +6")
+			if can_spend_time(15):energy=mini(100,energy+6);advance_time(15);close_dialog();hud.show_toast("Istirahat · Energi +6")
+			else:close_dialog();hud.show_toast("Sudah terlalu malam untuk beristirahat")
 		"emergency_meal":
 			if stage==3 and cash<2000:
 				stage=4;food=maxf(food,65);water=maxf(water,55);visits+=1
@@ -522,6 +527,8 @@ func handle_action(id:String)->void:
 		"work_start":
 			if can_work():work_round=0;work_correct=0;next_order()
 			else:close_dialog()
+		"order_ready":
+			dialog("Shift · Pilih pesanan","Apa yang tadi dipesan pelanggan?",[opt(MENU_ITEMS[0],"order0"),opt(MENU_ITEMS[1],"order1"),opt(MENU_ITEMS[2],"order2")])
 		"order0","order1","order2":
 			if work_round<3:
 				if int(id.right(1))==order_idx:work_correct+=1
@@ -558,14 +565,14 @@ func apply_graphics()->void:
 	Engine.max_fps=30 if low_detail else 60
 
 func can_work()->bool:
-	return stage>=4 and work_day!=day and minute>=420 and minute<1140 and energy>=20 and food>=15 and water>=15
+	return stage>=4 and work_day!=day and minute>=420 and minute+75<=1439 and energy>=20 and food>=15 and water>=15
 
 func next_order()->void:
 	order_idx=[1,2,0][work_round]
-	dialog("Shift · Warteg Ratna","Pelanggan %d dari 3\n\n“Bu, saya pesan %s, ya.”" % [work_round+1,MENU_ITEMS[order_idx]],[opt(MENU_ITEMS[0],"order0"),opt(MENU_ITEMS[1],"order1"),opt(MENU_ITEMS[2],"order2")])
+	dialog("Shift · Warteg Ratna","Pelanggan %d dari 3\n\n“Bu, saya pesan %s, ya.”\n\nIngat pesanan, lalu pilih saat siap." % [work_round+1,MENU_ITEMS[order_idx]],[opt("Saya ingat pesanan","order_ready")])
 
 func finish_work()->void:
-	var wage:int=20000+work_correct*5000
+	var wage:int=work_correct*10000+(5000 if work_correct==3 else 0)
 	add_relation("ratna",5)
 	cash+=wage;energy=maxi(0,energy-20);work_day=day;advance_time(75)
 	dialog("Shift selesai","Pesanan benar %d/3 · Upah Rp%s · Energi -20." % [work_correct,hud.money_text(wage)],[opt("Terima upah","close")])
@@ -845,19 +852,23 @@ func buy_stall(key:String)->void:
 	add_relation(str(item["npc"]),3);close_dialog();hud.show_toast(str(item["item"])+" dinikmati")
 
 func start_quiz()->void:
-	if zone!="campus" or academic_day==day or energy<10:return
-	quiz_index=0;quiz_correct=0;quiz_feedback.clear();quiz_active=true;show_quiz()
+	if zone!="campus" or academic_day==day or energy<10 or not can_spend_time(35):return
+	quiz_index=0;quiz_correct=0;quiz_feedback.clear();quiz_option_order.clear();quiz_active=true;show_quiz()
 
 func show_quiz()->void:
 	var item:Dictionary=StudentLife.QUESTIONS[quiz_index]
+	quiz_option_order.clear()
+	for i in range(item["options"].size()):quiz_option_order.append(i)
+	quiz_option_order.shuffle()
 	var options:Array=[]
-	for i in range(item["options"].size()):options.append(opt(str(item["options"][i]),"quiz_"+str(i)))
+	for i in range(quiz_option_order.size()):options.append(opt(str(item["options"][quiz_option_order[i]]),"quiz_"+str(i)))
 	dialog("Latihan PKU · %d/%d" % [quiz_index+1,StudentLife.QUESTIONS.size()],item["question"],options)
 
 func answer_quiz(index:int)->void:
 	if not quiz_active or zone!="campus" or index<0 or index>2:return
 	var q:Dictionary=StudentLife.QUESTIONS[quiz_index]
-	var correct:bool=index==int(q["answer"])
+	var selected:int=quiz_option_order[index]
+	var correct:bool=selected==int(q["answer"])
 	if correct:quiz_correct+=1
 	quiz_feedback.append("%d. %s — %s" % [quiz_index+1,"Benar" if correct else "Belum tepat",q["explain"]])
 	quiz_index+=1
@@ -935,7 +946,7 @@ func self_test()->void:
 	interact("ratna");handle_action("meal_menu")
 	cart={"rice":1,"chicken":1};checkout_cart()
 	ok=expect(stage==4 and cash==338000 and visits==1,"meal and economy retained") and ok
-	handle_action("work_start");handle_action("order1");handle_action("order2");handle_action("order0")
+	handle_action("work_start");handle_action("order_ready");handle_action("order1");handle_action("order_ready");handle_action("order2");handle_action("order_ready");handle_action("order0")
 	ok=expect(cash==373000 and work_correct==3 and work_day==1,"part-time wage survives refinement") and ok
 	close_dialog()
 	var tv:Node3D=neighborhood.traffic[0]["node"]
@@ -982,6 +993,16 @@ func self_test()->void:
 	new_game();stage=3;minute=1439;cash=0;food=10;water=8
 	handle_action("emergency_meal")
 	ok=expect(stage==4 and cash==0 and food>=65 and water>=55 and visits==1,"stage-three emergency meal recovers a zero-cash player after warteg closing") and ok
+	# Consequence regressions: midnight rest cannot grant free energy, and zero correct orders earn no wage.
+	minute=1430;energy=0;handle_action("rest")
+	ok=expect(energy==0 and minute==1430,"rest cannot exploit the 23:59 clock cap") and ok
+	minute=600;var wage_before:int=cash;work_correct=0;finish_work()
+	ok=expect(cash==wage_before,"incorrect shift orders do not receive a guaranteed base wage") and ok
+	close_dialog()
+	# Balanced-budget recovery: after tutorial, a broke player can sleep and qualify for the next shift.
+	new_game();stage=4;cash=0;food=0;water=0;minute=1439;try_enter(assigned());handle_action("sleep")
+	ok=expect(day==2 and food==15 and water==15 and energy==100 and can_work(),"zero-cash player can recover overnight and access the next work shift") and ok
+	close_dialog()
 	# P2 functional checks, including transaction validation and persistent room customization.
 	hud.set_mobile(false)
 	profile=DEFAULT_PROFILE.duplicate(true);new_game();stage=3
@@ -1056,8 +1077,10 @@ func self_test()->void:
 	print("CAMPUS_ROUTE_AUDIT: reached=",campus_walk," player=",player.global_position," lecturer=",npcs["maya"].global_position," target=",nearest_target())
 	ok=expect(campus_walk and nearest_target()=="maya","physical route from campus arrival to lecturer") and ok
 	interact("maya");handle_action("quiz_start")
-	for qi in [0,1,2]:handle_action("quiz_"+str(qi))
-	ok=expect(academic_points==30 and academic_count==1 and last_quiz_score==100 and academic_day==day and energy==70,"academic quiz changes persistent score and energy") and ok
+	for qi in range(StudentLife.QUESTIONS.size()):
+		var correct_choice:int=quiz_option_order.find(int(StudentLife.QUESTIONS[quiz_index]["answer"]))
+		handle_action("quiz_"+str(correct_choice))
+	ok=expect(academic_points==90 and academic_count==1 and last_quiz_score==100 and academic_day==day and energy==70,"academic quiz changes persistent score and energy") and ok
 	handle_action("quiz_start")
 	ok=expect(not quiz_active and academic_count==1,"academic activity cannot be repeated same day") and ok
 	close_dialog();interact("campus_exit");minute=630
@@ -1077,7 +1100,7 @@ func self_test()->void:
 	close_dialog()
 	ok=expect(save_game(temp),"save P3 wardrobe, academic history and journal") and ok
 	profile["outfit"]="tee";wardrobe.clear();academic_points=0;relations.clear()
-	ok=expect(load_game(temp) and profile["outfit"]=="flannel" and wardrobe.get("flannel",false) and academic_points==30 and relations.has("chaca"),"reload P3 wardrobe, academic history and journal") and ok
+	ok=expect(load_game(temp) and profile["outfit"]=="flannel" and wardrobe.get("flannel",false) and academic_points==90 and relations.has("chaca"),"reload P3 wardrobe, academic history and journal") and ok
 	atmosphere.update(2,1,950,player.global_position,true,false)
 	ok=expect(atmosphere.current_weather=="rain" and atmosphere.rain.emitting,"deterministic afternoon rain and local particles") and ok
 	atmosphere.update(2,1,950,player.global_position,false,true)
