@@ -382,11 +382,12 @@ func box_at(at:Vector3,size:Vector3,color:Color,solid:bool=false,tex:String="",t
 	if solid:add_box_collider(parent_node,at,size)
 	return m
 
-func add_box_collider(host:Node3D,at:Vector3,size:Vector3,layer:int=1)->StaticBody3D:
-	var body:=StaticBody3D.new()
-	body.name="Solid"
+func add_box_collider(host:Node3D,at:Vector3,size:Vector3,layer:int=1)->AnimatableBody3D:
+	var body:=AnimatableBody3D.new()
+	body.name="MovingPedestrianCollider"
 	body.collision_layer=layer
 	body.collision_mask=0
+	body.sync_to_physics=true
 	var coll:=CollisionShape3D.new()
 	var shape:=BoxShape3D.new();shape.size=size
 	coll.shape=shape;body.add_child(coll);host.add_child(body);body.position=at
