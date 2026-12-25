@@ -988,6 +988,12 @@ func self_test()->void:
 	ok=expect(player.stick.length()>.1 and hud.joystick_hint.visible,"synthetic mobile touch movement") and ok
 	touch.pressed=false;player._unhandled_input(touch)
 	ok=expect(player.stick==Vector2.ZERO,"touch release clears input") and ok
+	# Consequence regressions: midnight rest cannot grant free energy, and zero correct orders earn no wage.
+	minute=1430;energy=0;handle_action("rest")
+	ok=expect(energy==0 and minute==1430,"rest cannot exploit the 23:59 clock cap") and ok
+	minute=600;var wage_before:int=cash;work_correct=0;finish_work()
+	ok=expect(cash==wage_before,"incorrect shift orders do not receive a guaranteed base wage") and ok
+	close_dialog()
 	# P2 functional checks, including transaction validation and persistent room customization.
 	hud.set_mobile(false)
 	profile=DEFAULT_PROFILE.duplicate(true);new_game();stage=3
