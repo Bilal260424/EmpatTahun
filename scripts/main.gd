@@ -590,10 +590,12 @@ func load_game(path:String=SAVE_PATH)->bool:
 	save_load_error=""
 	var candidates:Array[String]=[]
 	if path==SAVE_PATH:
-		candidates=[SAVE_PATH,SAVE_PATH+".bak",LEGACY_SAVE,LEGACY_SAVE+".bak",P2_SAVE,P2_SAVE+".bak"]
+		candidates=[SAVE_PATH,SAVE_PATH+".bak"]
 		var base:String=OS.get_user_data_dir().get_base_dir()
 		candidates.append(base.path_join("Empat Tahun — P3").path_join("empat_tahun_p3.json"))
 		candidates.append(base.path_join("Empat Tahun — P3").path_join("empat_tahun_p3.json.bak"))
+		candidates.append(P2_SAVE);candidates.append(P2_SAVE+".bak")
+		candidates.append(LEGACY_SAVE);candidates.append(LEGACY_SAVE+".bak")
 		candidates.append(base.path_join("Empat Tahun — P2").path_join("empat_tahun_p2.json"))
 		candidates.append(base.path_join("Empat Tahun — P1").path_join("empat_tahun_p1.json"))
 	else:candidates=[path,path+".bak"]
