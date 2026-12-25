@@ -14,7 +14,7 @@ This tracker distinguishes code changes from validation. A draft PR is not a ver
 | 3 | Corrupt save partially mutates state | `fix/save-integrity-stacked` · PR #9 (stacked on PR #2) | Validate structure before applying state; temp write, read-back, backup and fallback paths. | Test truncated/empty files, null and wrong-type values for every field, failed rename, backup restore; confirm zero script errors. |
 | 4 | P3 save directory migration | PR #9 | Stable `EmpatTahun` custom user-data directory and P3 legacy folder candidate. | Verify existing P3 save migration on Windows and Android as well as Linux. Keep Android package name/signing key unchanged. |
 | 5 | Progress overwritten / lifecycle loss | PR #9 | Back up before accepting a new character; autosave on application pause and close request. | Test day-20 save → new game → sleep; Android background/resume and force-close scenarios. |
-| 6 | Excessive draw calls | `perf/android-rendering-stacked` · PR #12 (stacked on PR #11) | Static Box/Sphere/Cylinder MultiMesh batching, character distance culling, tiny-part shadow reduction. | Compare same-camera draw calls and screenshots; measure frame time on a low-end Android device. Blender per-pivot character mesh consolidation remains outstanding. |
+| 6 | Excessive draw calls | `perf/android-rendering-stacked-v2` · PR #13 (stacked on latest PR #11) | Static Box/Sphere/Cylinder MultiMesh batching, character distance culling, tiny-part shadow reduction. | Compare same-camera draw calls and screenshots; measure frame time on a low-end Android device. Blender per-pivot character mesh consolidation remains outstanding. |
 | 7 | Roommates block each other | `fix/npc-dialog-camera-stacked` · PR #10 (stacked on PR #9) | Same-dorm collision exceptions and distinct evening destinations. | Simulate every schedule transition; check both roommates reach destinations within 0.2 m. A stuck-timeout fallback remains outstanding. |
 | 8 | ESC dismisses title screen | PR #10 | Title and new-day dialogs are non-dismissible by ESC; ordinary dialogs remain dismissible. | Runtime test ESC on title, creator, ordinary dialog, and work shift. |
 | 9 | Dorm camera / visual readability | PR #10 | Indoor camera framing, backpack hide, help-panel contrast, slightly softer daylight. | Capture same-position before/after screenshots; requires Game Director visual approval. |
@@ -31,7 +31,7 @@ This tracker distinguishes code changes from validation. A draft PR is not a ver
 - PR #9 — Save integrity, migration and lifecycle (stacked on PR #2): https://github.com/Bilal260424/EmpatTahun/pull/9
 - PR #10 — NPC, dialogs, camera, locomotion and touch (stacked on PR #9): https://github.com/Bilal260424/EmpatTahun/pull/10
 - PR #11 — Economy consequences and quiz (stacked on PR #10): https://github.com/Bilal260424/EmpatTahun/pull/11
-- PR #12 — Static geometry rendering optimization (stacked on PR #11): https://github.com/Bilal260424/EmpatTahun/pull/12
+- PR #13 — Static geometry rendering optimization (stacked on PR #11): https://github.com/Bilal260424/EmpatTahun/pull/13
 - PR #8 — Godot 4.8 headless CI workflow: https://github.com/Bilal260424/EmpatTahun/pull/8
 
 ## Release gate
