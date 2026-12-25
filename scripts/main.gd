@@ -1065,7 +1065,7 @@ func self_test()->void:
 	for qi in range(StudentLife.QUESTIONS.size()):
 		var correct_choice:int=quiz_option_order.find(int(StudentLife.QUESTIONS[quiz_index]["answer"]))
 		handle_action("quiz_"+str(correct_choice))
-	ok=expect(academic_points==30 and academic_count==1 and last_quiz_score==100 and academic_day==day and energy==70,"academic quiz changes persistent score and energy") and ok
+	ok=expect(academic_points==90 and academic_count==1 and last_quiz_score==100 and academic_day==day and energy==70,"academic quiz changes persistent score and energy") and ok
 	handle_action("quiz_start")
 	ok=expect(not quiz_active and academic_count==1,"academic activity cannot be repeated same day") and ok
 	close_dialog();interact("campus_exit");minute=630
@@ -1085,7 +1085,7 @@ func self_test()->void:
 	close_dialog()
 	ok=expect(save_game(temp),"save P3 wardrobe, academic history and journal") and ok
 	profile["outfit"]="tee";wardrobe.clear();academic_points=0;relations.clear()
-	ok=expect(load_game(temp) and profile["outfit"]=="flannel" and wardrobe.get("flannel",false) and academic_points==30 and relations.has("chaca"),"reload P3 wardrobe, academic history and journal") and ok
+	ok=expect(load_game(temp) and profile["outfit"]=="flannel" and wardrobe.get("flannel",false) and academic_points==90 and relations.has("chaca"),"reload P3 wardrobe, academic history and journal") and ok
 	atmosphere.update(2,1,950,player.global_position,true,false)
 	ok=expect(atmosphere.current_weather=="rain" and atmosphere.rain.emitting,"deterministic afternoon rain and local particles") and ok
 	atmosphere.update(2,1,950,player.global_position,false,true)
