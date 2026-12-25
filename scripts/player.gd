@@ -16,8 +16,12 @@ var touch_origin: Vector2 = Vector2.ZERO
 var stick: Vector2 = Vector2.ZERO
 var external_move: Vector2 = Vector2.ZERO
 var carry_prop:MeshInstance3D
+var holding_book:bool=false
+var weather_speed:float=1.0
 
 func _ready() -> void:
+	collision_layer=2
+	collision_mask=7
 	var collision := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.34
@@ -48,7 +52,7 @@ func _physics_process(delta: float) -> void:
 		input_vec = input_vec.limit_length(1.0)
 	var movement := Vector3(input_vec.x, 0, input_vec.y).rotated(Vector3.UP, camera_yaw)
 	var speed: float = 3.05 if not Input.is_physical_key_pressed(KEY_SHIFT) else 4.75
-	speed*=need_speed
+	speed*=need_speed*weather_speed*(.89 if holding_book else 1.0)
 	var accel:float=13.0 if movement.length()>0.05 else 17.0
 	if locked:
 		velocity.x=0.0
@@ -79,12 +83,17 @@ func _update_camera(delta: float) -> void:
 	var desired := target + offset
 	var query := PhysicsRayQueryParameters3D.create(target, desired)
 	query.exclude = [get_rid()]
+	query.collision_mask=1
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
 	if not hit.is_empty():
 		desired = hit["position"] + (target - hit["position"]).normalized() * 0.25
-		if desired.distance_to(target) < 1.1:
-			desired = target + offset.normalized() * 1.1
-	view.global_position = view.global_position.lerp(desired, minf(delta * (21.0 if not hit.is_empty() else 9.0), 1.0))
+		if desired.distance_to(target)<.22:desired=target+offset.normalized()*.22
+	var candidate:Vector3=desired if not hit.is_empty() else view.global_position.lerp(desired,minf(delta*9.0,1.0))
+	var safety_ray:=PhysicsRayQueryParameters3D.create(target,candidate)
+	safety_ray.collision_mask=1;safety_ray.exclude=[get_rid()]
+	var safety_hit:Dictionary=get_world_3d().direct_space_state.intersect_ray(safety_ray)
+	if not safety_hit.is_empty():candidate=safety_hit["position"]+(target-safety_hit["position"]).normalized()*.12
+	view.global_position=candidate
 	view.look_at(target, Vector3.UP)
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -126,7 +135,10 @@ func reset_touch() -> void:
 	external_move = Vector2.ZERO
 
 func apply_profile(profile:Dictionary) -> void:
+	var was_holding:bool=holding_book
+	set_carrying(false)
 	visual.apply_profile(profile,true)
+	if was_holding:set_carrying(true)
 
 func teleport(at:Vector3) -> void:
 	global_position=at
@@ -136,19 +148,34 @@ func teleport(at:Vector3) -> void:
 	_update_camera(1.0)
 
 func set_carrying(active:bool) -> void:
+	holding_book=active
+	visual.carrying=active
 	if is_instance_valid(carry_prop):
-		visual.remove_child(carry_prop)
+		carry_prop.get_parent().remove_child(carry_prop)
 		carry_prop.queue_free()
 		carry_prop=null
-	if active:
-		carry_prop=MeshInstance3D.new()
-		var book:=BoxMesh.new()
-		book.size=Vector3(.23,.045,.30)
-		carry_prop.mesh=book
-		var material:=StandardMaterial3D.new()
-		material.albedo_color=Color("#b58b60")
-		material.roughness=.8
-		carry_prop.material_override=material
-		carry_prop.position=Vector3(.20,.83,-.22)
-		carry_prop.rotation_degrees=Vector3(14,0,-12)
-		visual.add_child(carry_prop)
+	if not active:return
+	var anchor:Node3D=visual.pivots.get("PivotForearmR",visual)
+	carry_prop=MeshInstance3D.new()
+	carry_prop.name="HeldNotebook"
+	var book:=BoxMesh.new()
+	book.size=Vector3(.205,.033,.274)
+	carry_prop.mesh=book
+	var leather:=StandardMaterial3D.new()
+	leather.albedo_color=Color("#9d472b")
+	leather.roughness=.92
+	carry_prop.material_override=leather
+	anchor.add_child(carry_prop)
+	carry_prop.position=Vector3(0,-.253,-.034)
+	carry_prop.rotation_degrees=Vector3(90,0,0)
+	var pages:=MeshInstance3D.new()
+	var page_box:=BoxMesh.new()
+	page_box.size=Vector3(.192,.027,.253)
+	pages.mesh=page_box
+	var paper:=StandardMaterial3D.new();paper.albedo_color=Color("#f3dfb4")
+	pages.material_override=paper
+	carry_prop.add_child(pages);pages.position=Vector3(.009,-.013,0)
+	var strip:=MeshInstance3D.new()
+	var label_box:=BoxMesh.new();label_box.size=Vector3(.116,.003,.065)
+	strip.mesh=label_box;strip.material_override=paper
+	carry_prop.add_child(strip);strip.position=Vector3(0,.018,-.054)

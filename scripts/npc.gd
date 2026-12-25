@@ -1,4 +1,4 @@
-extends Node3D
+extends CharacterBody3D
 class_name LocalNPC
 
 var npc_id:String=""
@@ -24,19 +24,30 @@ func configure(id:String,name_text:String,role_text:String,shirt:Color,states:Ar
 	display_name=name_text
 	role_name=role_text
 	scheduled_states=states
-	var variants:Dictionary={"chaca":1,"ratna":2,"alim":3,"nara":4,"dika":5,"reza":6,"nisa":7,"sela":8,"bimo":9}
-	var variant:int=int(variants.get(id,0))
-	var hair_colors:Array[Color]=[Color("#322b28"),Color("#4e3730"),Color("#25282b")]
-	var pants_colors:Array[Color]=[Color("#444b51"),Color("#675b4d"),Color("#414f58")]
+	var design:Dictionary=CastDesign.get_design(id)
+	var variant:int=int(design.get("variant",0))
+	var hair_color:Color=Color(str(design.get("hair_color","#322b28")))
+	var pants:Color=Color(str(design.get("pants","#444b51")))
+	var body_color:Color=Color(str(design.get("shirt",shirt.to_html())))
+	var skin_color:Color=Color(str(design.get("skin",skin.to_html())))
+	var hair:int=int(design.get("hair",hair_style))
+	var accessories:Array=design.get("accessories",[])
 	visual=ActorVisual.new()
-	visual.setup(shirt,pants_colors[variant%3],skin,hair_colors[variant%3],id=="nara",gender,hair_style,variant)
+	visual.setup(body_color,pants,skin_color,hair_color,id=="nara" or "backpack" in accessories,gender,hair,variant,{"outfit":design.get("outfit","tee"),"accessories":accessories,"hero":id=="chaca"})
 	add_child(visual)
+	var proportions:Array=design.get("shape",[1.0,1.0,1.0])
+	visual.scale=Vector3(float(proportions[0]),float(proportions[1]),float(proportions[2]))
 	walk_speed=1.18+float(variant%4)*.14
 	idle_phase=float(variant)*.65
-	if id=="chaca":visual.scale=Vector3(1.08,.94,1.06)
-	elif id=="ratna":visual.scale=Vector3(1.10,.90,1.10)
-	elif id=="alim":visual.scale=Vector3(1.02,.97,1.04)
-	elif id in ["reza","sela"]:visual.scale=Vector3(.96,1.04,.98)
+	collision_layer=2
+	collision_mask=3
+	var cap:=CapsuleShape3D.new()
+	cap.radius=.27
+	cap.height=1.74
+	var shape:=CollisionShape3D.new()
+	shape.shape=cap
+	shape.position.y=.87
+	add_child(shape)
 	nameplate=Node3D.new()
 	add_child(nameplate)
 	nameplate.position.y=2.05
@@ -80,7 +91,7 @@ func update_schedule(minute:int,teleport:bool=false)->void:
 		destination=next
 		route.clear()
 		# Residents use the hallway, then the doorway, rather than cutting walls.
-		if next.x>30.0:
+		if next.x>30.0 and next.x<73.0:
 			var cx:float=46.0 if next.x<56.0 else 66.0
 			if absf(position.x-cx)>1.2:
 				route.append(Vector3(cx,0,position.z))
@@ -89,7 +100,13 @@ func update_schedule(minute:int,teleport:bool=false)->void:
 		route.append(next)
 		target=route.pop_front()
 
-func _process(delta:float)->void:
+func set_active(value:bool)->void:
+	visible=value
+	collision_layer=2 if value else 0
+	collision_mask=3 if value else 0
+	set_physics_process(value)
+
+func _physics_process(delta:float)->void:
 	if not initialized or not is_instance_valid(visual) or not is_visible_in_tree():return
 	idle_phase+=delta
 	var difference:=target-position
@@ -104,10 +121,15 @@ func _process(delta:float)->void:
 	if moving and to_player.length()<.85 and difference.normalized().dot(to_player.normalized())>.5:want=0.0
 	current_speed=move_toward(current_speed,want,delta*3.5)
 	if moving and not frozen:
-		position=position.move_toward(target,current_speed*delta)
+		var desired:Vector3=difference.normalized()*current_speed
+		velocity=Vector3(desired.x,-.25,desired.z)
+		move_and_slide()
 		visual.rotation.y=lerp_angle(visual.rotation.y,atan2(-difference.x,-difference.z),minf(delta*5.5,1.0))
 	elif not moving and to_player.length()<2.1 and to_player.length()>.2:
 		visual.rotation.y=lerp_angle(visual.rotation.y,atan2(-to_player.x,-to_player.z),minf(delta*2.2,1.0))
-	visual.animate_walk(delta,current_speed)
+	if not moving or frozen:
+		velocity=Vector3(0,-.25,0)
+		move_and_slide()
+	visual.animate_walk(delta,Vector2(velocity.x,velocity.z).length() if moving else 0.0)
 	if not moving and visual.pivots.has("HeadPivot"):
 		visual.pivots["HeadPivot"].rotation.y=sin(idle_phase*.7)*.08

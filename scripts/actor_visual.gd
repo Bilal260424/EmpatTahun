@@ -10,6 +10,11 @@ var current_profile:Dictionary={}
 var face:Dictionary={}
 var face_rest:Dictionary={}
 var face_variant:int=0
+var carrying:bool=false
+var garment_key:String="tee"
+var visible_garment_groups:int=0
+const OUTFITS:Array[String]=["tee","flannel","workshirt","tank","hoodie","blazer","blouse","apron","cardigan"]
+const HAIR_STYLES:Array[String]=["HairShort","HairWave","HairLong","HairBun","HairHijab","HairCap"]
 var mood:String="neutral"
 var blink_clock:float=0.0
 var face_update_clock:float=0.0
@@ -17,23 +22,29 @@ const SKINS:Array[Color]=[Color("#ecc0a1"),Color("#c68b65"),Color("#a46b4d"),Col
 const SHIRTS:Array[Color]=[Color("#365f62"),Color("#bb7461"),Color("#747b54"),Color("#d0bf9e"),Color("#53516f")]
 const HAIRS:Array[Color]=[Color("#282322"),Color("#49312b"),Color("#645046")]
 
-func setup(shirt:Color,pants:Color,skin:Color,hair:Color,backpack:bool=false,gender:String="male",style:int=0,variant:int=0) -> void:
-	current_profile={"gender":gender,"shirt_color":shirt,"pants_color":pants,"skin_color":skin,"hair_color":hair,"style":style,"backpack":backpack,"variant":variant}
+func setup(shirt:Color,pants:Color,skin:Color,hair:Color,backpack:bool=false,gender:String="male",style:int=0,variant:int=0,design:Dictionary={}) -> void:
+	current_profile={"gender":gender,"shirt_color":shirt,"pants_color":pants,"skin_color":skin,"hair_color":hair,"style":style,"backpack":backpack,"variant":variant,"outfit":"tee","accessories":[],"hero":false}
+	for key in design:current_profile[key]=design[key]
 	_construct(current_profile)
 
 func apply_profile(profile:Dictionary,backpack:bool=true) -> void:
 	var skin_i:int=clampi(int(profile.get("skin",1)),0,SKINS.size()-1)
 	var shirt_i:int=clampi(int(profile.get("shirt",0)),0,SHIRTS.size()-1)
 	var hair_i:int=clampi(int(profile.get("hair_color",0)),0,HAIRS.size()-1)
-	setup(SHIRTS[shirt_i],Color("#343d49"),SKINS[skin_i],HAIRS[hair_i],backpack,str(profile.get("gender","male")),clampi(int(profile.get("hair",0)),0,2))
+	var outfit:String=str(profile.get("outfit","tee"))
+	var color:Color=SHIRTS[shirt_i] if outfit=="tee" or not StudentLife.CLOTHES.has(outfit) else Color(StudentLife.CLOTHES[outfit]["color"])
+	setup(color,Color("#343d49"),SKINS[skin_i],HAIRS[hair_i],backpack,str(profile.get("gender","male")),clampi(int(profile.get("hair",0)),0,5),0,{"outfit":str(profile.get("outfit","tee")),"accessories":[]})
 
 func _construct(profile:Dictionary) -> void:
 	if is_instance_valid(model):
 		remove_child(model)
 		model.queue_free()
-	pivots.clear();face.clear();face_rest.clear()
+	pivots.clear();face.clear();face_rest.clear();visible_garment_groups=0
+	garment_key=str(profile.get("outfit","tee"))
+	if garment_key not in OUTFITS:garment_key="tee"
 	var gender:String=str(profile.get("gender","male"))
-	var packed:PackedScene=load("res://assets/characters/female.glb" if gender=="female" else "res://assets/characters/male.glb") as PackedScene
+	var model_file:String="chaca_p3" if bool(profile.get("hero",false)) else ("female_p3" if gender=="female" else "male_p3")
+	var packed:PackedScene=load("res://assets/characters/"+model_file+".glb") as PackedScene
 	if packed==null: return
 	model=packed.instantiate() as Node3D
 	add_child(model)
@@ -48,9 +59,13 @@ func _style_node(n:Node,profile:Dictionary,cache:Dictionary) -> void:
 		for id in ["PivotArmL","PivotArmR","PivotForearmL","PivotForearmR","PivotThighL","PivotThighR","PivotShinL","PivotShinR","HeadPivot","TorsoPivot"]:
 			if nn.begins_with(id):
 				pivots[id]=n
-		if nn.begins_with("HairShort"): n.visible=int(profile["style"])==0
-		if nn.begins_with("HairWave"): n.visible=int(profile["style"])==1
-		if nn.begins_with("HairLong"): n.visible=int(profile["style"])==2
+		for h in HAIR_STYLES:
+			if nn.begins_with(h):n.visible=h==HAIR_STYLES[clampi(int(profile["style"]),0,HAIR_STYLES.size()-1)]
+		if nn.begins_with("Outfit_") and not n is MeshInstance3D:
+			n.visible=nn.split("_")[1]==garment_key
+			if n.visible:visible_garment_groups+=1
+		if nn.begins_with("Acc_") and not n is MeshInstance3D:
+			n.visible=nn.split("_")[1] in profile.get("accessories",[])
 		if nn.begins_with("Backpack") and not n is MeshInstance3D: n.visible=bool(profile["backpack"])
 	if n is MeshInstance3D and n.mesh:
 		for part in ["HeadSkin","EyeL","EyeR","IrisL","IrisR","BrowL","BrowR","NoseBridge","NoseTip","Mouth","EarL","EarR"]:
@@ -62,7 +77,7 @@ func _style_node(n:Node,profile:Dictionary,cache:Dictionary) -> void:
 			if base is StandardMaterial3D:
 				var key:String=base.resource_name
 				var category:String=""
-				for candidate in ["Skin","Shirt","Pants","Hair"]:
+				for candidate in ["Skin","ShirtTrim","Shirt","Pants","Hair"]:
 					if key==candidate or key.begins_with(candidate+"."):category=candidate
 				if category!="":
 					if not cache.has(category):
@@ -70,6 +85,7 @@ func _style_node(n:Node,profile:Dictionary,cache:Dictionary) -> void:
 						match category:
 							"Skin":mat.albedo_color=profile["skin_color"]
 							"Shirt":mat.albedo_color=profile["shirt_color"]
+							"ShirtTrim":mat.albedo_color=Color(profile["shirt_color"]).darkened(.25)
 							"Pants":mat.albedo_color=profile["pants_color"]
 							"Hair":mat.albedo_color=profile["hair_color"]
 						cache[category]=mat
@@ -77,11 +93,11 @@ func _style_node(n:Node,profile:Dictionary,cache:Dictionary) -> void:
 	for child in n.get_children(): _style_node(child,profile,cache)
 
 func set_face_variant(value:int)->void:
-	face_variant=posmod(value,10)
+	face_variant=posmod(value,20)
 	# Original modular head variants. All reusable meshes; no extra GLBs.
-	var face_width:float=[1.0,.92,1.10,.96,1.04,1.13,.89,1.07,.94,1.02][face_variant]
-	var eye_width:float=[1.0,1.15,.86,1.05,.91,1.10,.92,1.03,1.08,.98][face_variant]
-	var nose_size:float=[1.0,.85,1.20,.96,1.08,1.12,.88,1.18,.93,1.06][face_variant]
+	var face_width:float=[1.0,.96,1.10,.91,1.04,1.13,.89,1.07,.94,1.02,1.08,.93,.99,1.12,.95,1.01,.90,1.05,.98,1.11][face_variant]
+	var eye_width:float=[1.0,1.12,.86,1.05,.91,1.10,.92,1.03,1.08,.98][face_variant%10]
+	var nose_size:float=[1.0,.85,1.20,.96,1.08,1.12,.88,1.18,.93,1.06][face_variant%10]
 	if pivots.has("HeadPivot"):
 		pivots["HeadPivot"].scale=Vector3(face_width,1.0+(face_variant%3-1)*.035,1.0)
 	for key in face:
@@ -133,10 +149,10 @@ func animate_walk(delta:float,speed:float) -> void:
 	movement_blend=lerpf(movement_blend,clampf(speed/3.2,0,1),minf(1.0,delta*9.0))
 	gait+=delta*(2.5+speed*2.1)
 	var stride:float=sin(gait)*movement_blend
-	_pose("PivotArmL",stride*.49,delta)
-	_pose("PivotArmR",-stride*.49,delta)
-	_pose("PivotForearmL",-.10+absf(stride)*.19,delta)
-	_pose("PivotForearmR",-.10+absf(stride)*.19,delta)
+	_pose("PivotArmL",.28 if carrying else stride*.49,delta)
+	_pose("PivotArmR",.54 if carrying else -stride*.49,delta)
+	_pose("PivotForearmL",.55 if carrying else -.10+absf(stride)*.19,delta)
+	_pose("PivotForearmR",1.06 if carrying else -.10+absf(stride)*.19,delta)
 	_pose("PivotThighL",-stride*.60,delta)
 	_pose("PivotThighR",stride*.60,delta)
 	_pose("PivotShinL",maxf(0,stride)*.6,delta)
@@ -156,7 +172,7 @@ func style_audit() -> Dictionary:
 		var n:Node=stack.pop_back()
 		var name_text:String=str(n.name)
 		if n is Node3D and not n is MeshInstance3D:
-			for h in ["HairShort","HairWave","HairLong"]:
+			for h in HAIR_STYLES:
 				if name_text.begins_with(h) and n.visible:
 					hair_count+=1;selected=h
 		if n is MeshInstance3D and n.mesh:

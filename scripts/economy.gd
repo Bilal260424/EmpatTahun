@@ -16,6 +16,9 @@ const GOODS:Dictionary={
 	"bread":{"name":"Roti","price":5000,"food":22,"water":0,"kind":"consume"},
 	"milk":{"name":"Susu kotak","price":7000,"food":12,"water":26,"kind":"consume"},
 	"biscuit":{"name":"Biskuit","price":6000,"food":18,"water":0,"kind":"consume"},
+	"ricepack":{"name":"Nasi kepal","price":9000,"food":32,"water":0,"kind":"consume"},
+	"juice":{"name":"Jus buah kemasan","price":8000,"food":10,"water":30,"kind":"consume"},
+	"fruitpack":{"name":"Potongan buah","price":8000,"food":16,"water":18,"kind":"consume"},
 	"poster":{"name":"Poster kamar","price":12000,"kind":"decor"},
 	"rug":{"name":"Karpet kecil","price":18000,"kind":"decor"},
 	"lamp":{"name":"Lampu meja","price":45000,"kind":"decor"},
@@ -23,6 +26,7 @@ const GOODS:Dictionary={
 	"clock":{"name":"Jam dinding","price":35000,"kind":"decor"},
 }
 const MADURA:Array[String]=["water","bread","milk","biscuit","poster","rug"]
+const GROCERIES:Array[String]=["water","bread","milk","biscuit","ricepack","juice","fruitpack"]
 const ELECTRONICS:Array[String]=["lamp","fan","clock"]
 const DECOR:Array[String]=["poster","rug","lamp","fan","clock"]
 

@@ -4,6 +4,7 @@ class_name GameHUD
 signal action(id: String)
 var root: Control
 var clock_label: Label
+var weather_label:Label
 var money_label: Label
 var energy_bar: ProgressBar
 var energy_label: Label
@@ -24,6 +25,8 @@ var action_button: Button
 var joystick_hint: PanelContainer
 var help_label: Label
 var toast_timeout: float = 0.0
+const BODY:Font=preload("res://assets/fonts/BodySans.ttf")
+const HEADING:Font=preload("res://assets/fonts/SignSans.ttf")
 var mobile_mode: bool = false
 
 func _ready() -> void:
@@ -32,16 +35,20 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 	var stats := _panel()
-	_place(stats,0,0,0,0,18,14,306,192)
+	_place(stats,0,0,0,0,18,14,306,221)
 	var sb := VBoxContainer.new()
 	sb.add_theme_constant_override("separation",5)
 	stats.add_child(sb)
-	clock_label = _label("Hari 1  |  08:00", 22, Color("#f7e8cc"))
+	clock_label = _label("Hari 1  |  08:00", 23, Color("#312c27"))
+	clock_label.add_theme_font_override("font", HEADING)
 	sb.add_child(clock_label)
-	money_label = _label("Rp350.000", 24, Color("#e6c987"))
+	weather_label=_label("Cerah",17,Color("#776447"))
+	sb.add_child(weather_label)
+	money_label = _label("Rp350.000", 26, Color("#8c482d"))
+	money_label.add_theme_font_override("font",HEADING)
 	sb.add_child(money_label)
 	var er := HBoxContainer.new()
-	energy_label = _label("Energi 80",16,Color("#f0e7d6"))
+	energy_label = _label("Energi 80",16,Color("#3b362d"))
 	er.add_child(energy_label)
 	energy_bar = ProgressBar.new()
 	energy_bar.max_value = 100
@@ -49,8 +56,8 @@ func _ready() -> void:
 	energy_bar.show_percentage = false
 	energy_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	energy_bar.custom_minimum_size = Vector2(100,14)
-	energy_bar.add_theme_stylebox_override("background",_style(Color("#35474a"),5))
-	energy_bar.add_theme_stylebox_override("fill",_style(Color("#8fb48b"),5))
+	energy_bar.add_theme_stylebox_override("background",_style(Color("#e0d4be"),5))
+	energy_bar.add_theme_stylebox_override("fill",_style(Color("#6b8d55"),5))
 	er.add_child(energy_bar)
 	sb.add_child(er)
 	var food_row := _stat_row("Kenyang 75",Color("#d8a46b"))
@@ -61,19 +68,19 @@ func _ready() -> void:
 	sb.add_child(water_row)
 
 	var mission := _panel()
-	_place(mission,0,0,0,0,18,205,350,290)
+	_place(mission,0,0,0,0,18,236,364,330)
 	var mb := VBoxContainer.new()
 	mb.add_theme_constant_override("separation",4)
 	mission.add_child(mb)
-	mb.add_child(_label("MISI UTAMA",14,Color("#d2b987")))
-	quest_label = _label("",19,Color("#f6f1e6"))
+	mb.add_child(_label("MISI UTAMA",14,Color("#936239")))
+	quest_label = _label("",19,Color("#3a342a"))
 	quest_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	mb.add_child(quest_label)
 
 	var top_right := HBoxContainer.new()
 	top_right.add_theme_constant_override("separation",8)
-	_place(top_right,1,0,1,0,-420,18,-18,68)
-	for item in [["Agenda","agenda"],["Tas","bag"],["Menu","menu"]]:
+	_place(top_right,1,0,1,0,-536,18,-18,73)
+	for item in [["Agenda","agenda"],["Relasi","relations"],["Tas","bag"],["Menu","menu"]]:
 		var b := _button(item[0])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(func(): action.emit(item[1]))
@@ -81,7 +88,7 @@ func _ready() -> void:
 
 	var prompt_panel := _panel()
 	_place(prompt_panel,0.5,1,0.5,1,-285,-104,285,-42)
-	prompt = _label("",21,Color("#f6ead1"))
+	prompt = _label("",21,Color("#392e24"))
 	prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	prompt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	prompt_panel.add_child(prompt)
@@ -97,7 +104,7 @@ func _ready() -> void:
 
 	joystick_hint = _panel()
 	_place(joystick_hint,0,1,0,1,24,-205,166,-65)
-	var hint := _label("↑\n←  •  →\n↓\nGeser",24,Color("#eeeece"))
+	var hint := _label("↑\n←  •  →\n↓\nGeser",24,Color("#6b4a35"))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	joystick_hint.add_child(hint)
@@ -112,40 +119,45 @@ func _ready() -> void:
 	toast_label.add_theme_constant_override("shadow_offset_y",2)
 
 	overlay = ColorRect.new()
-	overlay.color = Color(0.04,0.09,0.10,0.55)
+	overlay.color = Color(0.07,0.06,0.05,0.60)
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(overlay)
-	dialog_panel = _panel(Color("#263b3d"))
+	dialog_panel = _panel(Color("#f4ead7"))
 	dialog_panel.set_anchor(SIDE_LEFT,0.5)
 	dialog_panel.set_anchor(SIDE_RIGHT,0.5)
 	dialog_panel.set_anchor(SIDE_TOP,0.5)
 	dialog_panel.set_anchor(SIDE_BOTTOM,0.5)
-	dialog_panel.offset_left = -325
-	dialog_panel.offset_right = 325
-	dialog_panel.offset_top = -305
-	dialog_panel.offset_bottom = 305
+	dialog_panel.offset_left = -404
+	dialog_panel.offset_right = 404
+	dialog_panel.offset_top = -312
+	dialog_panel.offset_bottom = 312
 	overlay.add_child(dialog_panel)
 	var layout := VBoxContainer.new()
 	layout.add_theme_constant_override("separation",12)
 	dialog_panel.add_child(layout)
-	dialog_title = _label("",29,Color("#f1ddae"))
+	dialog_title = _label("",32,Color("#72432c"))
+	dialog_title.add_theme_font_override("font",HEADING)
 	dialog_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layout.add_child(dialog_title)
 	var sep := HSeparator.new()
 	layout.add_child(sep)
-	dialog_text = _label("",20,Color("#f0ede1"))
-	dialog_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dialog_text.size_flags_vertical = Control.SIZE_FILL
-	layout.add_child(dialog_text)
 	dialog_scroll=ScrollContainer.new()
 	dialog_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	dialog_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	layout.add_child(dialog_scroll)
+	var contents:=VBoxContainer.new()
+	contents.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	contents.add_theme_constant_override("separation",16)
+	dialog_scroll.add_child(contents)
+	dialog_text = _label("",25,Color("#352f29"))
+	dialog_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dialog_text.size_flags_vertical = Control.SIZE_FILL
+	contents.add_child(dialog_text)
 	dialog_buttons = VBoxContainer.new()
 	dialog_buttons.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	dialog_buttons.add_theme_constant_override("separation",7)
-	dialog_scroll.add_child(dialog_buttons)
+	dialog_buttons.add_theme_constant_override("separation",9)
+	contents.add_child(dialog_buttons)
 	overlay.hide()
 	set_mobile(OS.has_feature("mobile") or DisplayServer.is_touchscreen_available())
 
@@ -157,7 +169,7 @@ func _process(delta: float) -> void:
 
 func _stat_row(value:String,color:Color)->HBoxContainer:
 	var row:=HBoxContainer.new()
-	var l:=_label(value,16,Color("#f0e7d6"))
+	var l:=_label(value,16,Color("#3b362d"))
 	l.custom_minimum_size.x=110
 	row.add_child(l)
 	var bar:=ProgressBar.new()
@@ -165,7 +177,7 @@ func _stat_row(value:String,color:Color)->HBoxContainer:
 	bar.show_percentage=false
 	bar.custom_minimum_size=Vector2(90,14)
 	bar.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	bar.add_theme_stylebox_override("background",_style(Color("#35474a"),5))
+	bar.add_theme_stylebox_override("background",_style(Color("#e0d4be"),5))
 	bar.add_theme_stylebox_override("fill",_style(color,5))
 	row.add_child(bar)
 	return row
@@ -181,10 +193,10 @@ func _style(color: Color, rounding: int = 10) -> StyleBoxFlat:
 		style.set_content_margin(edge,12)
 	return style
 
-func _panel(color: Color = Color(0.10,0.17,0.18,0.91)) -> PanelContainer:
+func _panel(color: Color = Color(0.96,0.91,0.83,0.96)) -> PanelContainer:
 	var p := PanelContainer.new()
 	var sty := _style(color,10)
-	sty.border_color = Color(0.71,0.76,0.65,0.28)
+	sty.border_color = Color("#b69a78")
 	sty.set_border_width_all(1)
 	p.add_theme_stylebox_override("panel",sty)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -192,6 +204,7 @@ func _panel(color: Color = Color(0.10,0.17,0.18,0.91)) -> PanelContainer:
 
 func _label(value: String, size: int, color: Color) -> Label:
 	var l := Label.new()
+	l.add_theme_font_override("font",BODY)
 	l.text = value
 	l.add_theme_font_size_override("font_size",size)
 	l.add_theme_color_override("font_color",color)
@@ -201,14 +214,16 @@ func _label(value: String, size: int, color: Color) -> Label:
 func _button(value: String) -> Button:
 	var b := Button.new()
 	b.text = value
-	b.custom_minimum_size.y = 46
-	b.add_theme_font_size_override("font_size",18)
-	b.add_theme_color_override("font_color",Color("#f1e9d6"))
-	b.add_theme_color_override("font_disabled_color",Color("#879491"))
-	b.add_theme_stylebox_override("normal",_style(Color("#345b57"),7))
-	b.add_theme_stylebox_override("hover",_style(Color("#48766e"),7))
-	b.add_theme_stylebox_override("pressed",_style(Color("#263f3c"),7))
-	b.add_theme_stylebox_override("disabled",_style(Color("#354347"),7))
+	b.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	b.custom_minimum_size.y = 52
+	b.add_theme_font_override("font",HEADING)
+	b.add_theme_font_size_override("font_size",21)
+	b.add_theme_color_override("font_color",Color("#fff5df"))
+	b.add_theme_color_override("font_disabled_color",Color("#9a9182"))
+	b.add_theme_stylebox_override("normal",_style(Color("#80553b"),7))
+	b.add_theme_stylebox_override("hover",_style(Color("#ad7450"),7))
+	b.add_theme_stylebox_override("pressed",_style(Color("#5b3d2c"),7))
+	b.add_theme_stylebox_override("disabled",_style(Color("#d8cbaf"),7))
 	return b
 
 func _place(c: Control,a_l:float,a_t:float,a_r:float,a_b:float,o_l:float,o_t:float,o_r:float,o_b:float) -> void:
@@ -232,6 +247,9 @@ func update_values(day: int, minute: int, cash: int, energy: int, food: int, wat
 	water_label.text = "Hidrasi %d" % water
 	water_bar.value = water
 	quest_label.text = quest
+
+func set_weather(value:String)->void:
+	weather_label.text=value
 
 func money_text(value: int) -> String:
 	var digits := str(value)
