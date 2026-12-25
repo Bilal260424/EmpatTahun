@@ -161,10 +161,14 @@ func spawn_resident(id:String,name_text:String,gender:String,color:Color,hair:in
 	var x:float=Neighborhood.MALE_CENTER if gender=="male" else Neighborhood.FEMALE_CENTER
 	var routine:Array
 	if index==0:
-		routine=[schedule(0,Vector3(x-.65,0,1.0),"Di lorong"),schedule(600,Vector3(x,0,-2.5),"Bersiap kuliah"),schedule(900,Vector3(x,0,2.45),"Bersantai"),schedule(1140,Vector3(x+2.6,0,2.45),"Di ruang bersama")]
+		routine=[schedule(0,Vector3(x-.65,0,1.0),"Di lorong"),schedule(600,Vector3(x,0,-2.5),"Bersiap kuliah"),schedule(900,Vector3(x,0,2.45),"Bersantai"),schedule(1140,Vector3(x-1.35,0,1.85),"Di ruang bersama")]
 	else:
-		routine=[schedule(0,Vector3(x+2.15,0,2.65),"Di ruang bersama"),schedule(660,Vector3(x+.2,0,2.45),"Mengambil barang"),schedule(900,Vector3(x,0,-1.8),"Di lorong"),schedule(1140,Vector3(x+2.6,0,2.45),"Bersantai")]
+		routine=[schedule(0,Vector3(x+2.15,0,2.65),"Di ruang bersama"),schedule(660,Vector3(x+.2,0,2.45),"Mengambil barang"),schedule(900,Vector3(x,0,-1.8),"Di lorong"),schedule(1140,Vector3(x+1.55,0,-1.85),"Bersantai")]
 	spawn(id,name_text,"Teman satu gedung",color,routine,gender,gender,hair,Color("#bc8969") if index==0 else Color("#a97252"))
+	for other_id in npcs:
+		if npc_zones.get(other_id,"")==gender:
+			npcs[id].add_collision_exception_with(npcs[other_id])
+			npcs[other_id].add_collision_exception_with(npcs[id])
 
 func opt(label:String,id:String,disabled:bool=false)->Dictionary:
 	return {"text":label,"id":id,"disabled":disabled}
