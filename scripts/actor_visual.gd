@@ -68,6 +68,9 @@ func _style_node(n:Node,profile:Dictionary,cache:Dictionary) -> void:
 			n.visible=nn.split("_")[1] in profile.get("accessories",[])
 		if nn.begins_with("Backpack") and not n is MeshInstance3D: n.visible=bool(profile["backpack"])
 	if n is MeshInstance3D and n.mesh:
+		n.visibility_range_end=36.0
+		if nn.begins_with("Eye") or nn.begins_with("Iris") or nn.begins_with("Brow") or nn.begins_with("Acc_"):
+			n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for part in ["HeadSkin","EyeL","EyeR","IrisL","IrisR","BrowL","BrowR","NoseBridge","NoseTip","Mouth","EarL","EarR"]:
 			if nn.begins_with(part):
 				face[part]=n
