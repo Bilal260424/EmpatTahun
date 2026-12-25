@@ -8,6 +8,13 @@ var target_root:Node3D
 var traffic:Array=[]
 var walkers:Array=[]
 var books:Dictionary={}
+var source_books:Dictionary={}
+var named_buildings:Dictionary={}
+var shop_signs:Dictionary={}
+var vendor_row:Array[Vector3]=[]
+var solid_count:int=0
+var cloud_root:Node3D
+const CAMPUS_CENTER:float=96.0
 var decor_nodes:Dictionary={}
 var static_batched:int=0
 var static_batches:int=0
@@ -18,7 +25,7 @@ const MALE_CENTER:float=46.0
 const FEMALE_CENTER:float=66.0
 
 func build() -> void:
-	for id in ["outside","male","female"]:
+	for id in ["outside","male","female","campus"]:
 		var root:=Node3D.new()
 		root.name="Zone_"+id
 		add_child(root)
@@ -28,7 +35,9 @@ func build() -> void:
 	target_root=roots["male"]
 	build_dorm("male",MALE_CENTER,Color("#bfccbd"))
 	target_root=roots["female"]
-	build_dorm("female",FEMALE_CENTER,Color("#d4c1b6"))
+	build_dorm("female",FEMALE_CENTER,Color("#d5c4ae"))
+	target_root=roots["campus"]
+	build_campus()
 	batch_static_geometry()
 	set_zone("outside")
 
@@ -39,108 +48,248 @@ func set_zone(id:String) -> void:
 func spawn_at(id:String) -> Vector3:
 	if id=="male": return Vector3(MALE_CENTER,0.13,3.55)
 	if id=="female": return Vector3(FEMALE_CENTER,0.13,3.55)
-	return Vector3(-3.4,0.13,13.7)
+	if id=="campus":return Vector3(CAMPUS_CENTER,.13,7.7)
+	return Vector3(-4.15,0.13,13.9)
 
 func bed_at(id:String) -> Vector3:
 	var cx:float=MALE_CENTER if id=="male" else FEMALE_CENTER
 	return Vector3(cx-3.55,0.13,2.65)
 
 func exit_at(id:String) -> Vector3:
-	return Vector3(-4.75,0.13,9.0 if id=="male" else -0.3)
+	return Vector3(-5.85,0.13,9.0 if id=="male" else -0.3)
 
 func build_street() -> void:
-	# Tight, irregular lanes and commercial fronts, not the actual Dramaga layout.
-	box_at(Vector3(0,-.25,0),Vector3(42,.5,55),Color("#ada896"),true,"paver",5.0)
-	box_at(Vector3(0,.008,0),Vector3(5.1,.028,54),Color("#a9aaa3"),false,"asphalt",7.0)
-	for x:float in [-2.83,2.83]:
-		box_at(Vector3(x,.017,0),Vector3(.53,.047,54),Color("#d4c9b4"),false,"paver",8.0)
-		box_at(Vector3(x+.24*signf(x),.008,0),Vector3(.08,.02,53),Color("#5f6966"))
-	for z:float in [-9.5,12.2]:
-		for j in range(5):
-			box_at(Vector3(-1.9+j*.9,.032,z),Vector3(.62,.02,.55),Color("#d3cbb2"))
-	# Compact main compound: two separate buildings and a communal walkway.
-	house(Vector3(-10,0,9.0),Vector2(7.7,7.3),Color("#d5d5c5"),"KOS BONE • PUTRA",true,2)
-	house(Vector3(-10,0,-.3),Vector2(7.7,7.3),Color("#ded1c6"),"KOS BONE • PUTRI",true,2)
-	marks["entry_male"]=Vector3(-5.42,0,9.0)
-	marks["entry_female"]=Vector3(-5.42,0,-.3)
-	box_at(Vector3(-4.8,.10,4.3),Vector3(1.5,.18,3.0),Color("#c5bc99"),false,"paver",2.0)
-	box_at(Vector3(-3.42,1.0,3.30),Vector3(.12,2,.12),Color("#6c7168"),false,"metal")
-	box_at(Vector3(-3.42,1.0,5.50),Vector3(.12,2,.12),Color("#6c7168"),false,"metal")
-	board(Vector3(-3.42,2.24,4.4),Vector3(.12,.79,2.8),"KOS BONE",Color("#35564f"),Color("#f0dfb7"),.011,PI/2)
-	# Fence and small courtyard objects.
-	for z in range(-4,15,2):
-		if z in [2,4,6,12,14]: continue
-		box_at(Vector3(-3.45,.45,float(z)),Vector3(.14,.9,1.7),Color("#a9a591"),true,"plaster")
-	for z:float in [-2.5,7.5,11.9]:
-		box_at(Vector3(-4.2,.17,z),Vector3(.78,.34,.74),Color("#998679"),false,"brick")
-		plant(Vector3(-4.2,.32,z),.5)
-	bench(Vector3(-5.0,0,4.0),true)
-	# Front-of-house food vendors on the opposite side of the road.
-	shop(Vector3(6.55,0,4.1),Vector2(6.4,5.8),Color("#d9bf92"),"WARTEG RATNA",Color("#557060"),true)
-	shop(Vector3(6.45,0,-4.0),Vector2(6.2,5.5),Color("#ccd2c2"),"WARUNG MADURA",Color("#81795d"),false)
-	# Distinct storefronts; shells only, with abstract original signs.
-	house(Vector3(7.1,0,14.4),Vector2(7.1,6.6),Color("#bdc9bd"),"INDOAPRIL",false,1)
-	shop(Vector3(6.5,0,-17.8),Vector2(6.2,4.8),Color("#c9c8bd"),"BIMO ELEKTRONIK",Color("#364e60"),false,true)
-	house(Vector3(-8.6,0,-13.4),Vector2(6.5,5.9),Color("#d4c4a6"),"ALFAMADA",true,1)
-	# Street UMKM carts.
-	cart(Vector3(3.8,0,-12.0),"KIOS JAJAN",Color("#a46d4f"))
-	cart(Vector3(-3.85,0,19.4),"KOPI SEDUH",Color("#637d70"))
-	cart(Vector3(3.75,0,20.1),"JAJANAN",Color("#ac966b"))
-	marks["kiosk"]=Vector3(3.20,0,-12.0)
-	# Dense context, irregular masses and narrow alleys, rather than open grass.
+	# Six-metre carriageway. Continuous pedestrian route, shop fronts set back.
+	# Distances are in metres and the geography is fictional, inspired by Dramaga.
+	box_at(Vector3(0,-.25,0),Vector3(47,.5,77),Color("#ccbd9f"),true,"paver",6)
+	box_at(Vector3(0,.008,0),Vector3(6.2,.028,76),Color("#666768"),false,"asphalt",9)
+	for side:float in [-1.0,1.0]:
+		box_at(Vector3(side*4.05,.026,0),Vector3(1.90,.07,76),Color("#c7bca9"),false,"paver",12)
+		box_at(Vector3(side*3.15,.05,0),Vector3(.10,.10,76),Color("#a39c8d"))
+		box_at(Vector3(side*5.12,.015,0),Vector3(.20,.035,76),Color("#625e52"),false,"metal",3)
+		for z in range(-34,35,5):
+			box_at(Vector3(side*5.12,.044,float(z)),Vector3(.25,.045,.60),Color("#696d69"),false,"metal")
+	for z:float in [-8.5,12.4,-31.0]:
+		for j in range(7):box_at(Vector3(-2.6+j*.87,.033,z),Vector3(.56,.02,.78),Color("#eee4cb"))
+	for z in range(-34,35,5):
+		box_at(Vector3(0,.026,float(z)),Vector3(.10,.018,2.10),Color("#d0b67a"))
+	# Kos Bone's terracotta porch, two wings, high ventilation, courtyard.
+	house(Vector3(-10.55,0,9),Vector2(7.65,7.3),Color("#d1b99c"),"KOS BONE • PUTRA",true,2)
+	house(Vector3(-10.55,0,-.3),Vector2(7.65,7.3),Color("#dec8b0"),"KOS BONE • PUTRI",true,2)
+	named_buildings["kos_putra"]=Vector3(-10.55,0,9)
+	named_buildings["kos_putri"]=Vector3(-10.55,0,-.3)
+	marks["entry_male"]=Vector3(-6.15,0,9)
+	marks["entry_female"]=Vector3(-6.15,0,-.3)
+	box_at(Vector3(-5.95,.06,4.35),Vector3(2.35,.12,3.20),Color("#c8a97e"),false,"paver",2)
+	for z:float in [2.9,5.8]:
+		box_at(Vector3(-5.25,1.14,z),Vector3(.14,2.28,.14),Color("#4d5047"),true,"metal")
+	board(Vector3(-5.25,2.48,4.35),Vector3(.12,.63,2.92),"KOS BONE",Color("#815335"),Color("#fff0cf"),.011,PI/2)
+	# Short dashed walls leave full-width entrances and courtyard access.
+	for z:float in [-3.1,-1.8,1.5,7.1,11.1,12.6]:
+		box_at(Vector3(-5.45,.43,z),Vector3(.14,.86,1.0),Color("#b09a81"),true,"brick")
+	for z:float in [-3.3,7.4,11.9]:
+		box_at(Vector3(-6.35,.17,z),Vector3(.55,.34,.65),Color("#8a543a"),true,"brick")
+		plant(Vector3(-6.35,.32,z),.42)
+	bench(Vector3(-6.5,0,4.9),true)
+	# Each commercial building has its own frontage, color and merchandise.
+	shop(Vector3(8.8,0,4.2),Vector2(6.4,6.0),Color("#e4ccad"),"WARTEG RATNA",Color("#916a32"),true)
+	named_buildings["warteg"]=Vector3(8.8,0,4.2)
+	shop(Vector3(8.8,0,-4.2),Vector2(6.4,5.5),Color("#deceb3"),"WARUNG MADURA",Color("#795637"),false)
+	named_buildings["madura"]=Vector3(8.8,0,-4.2)
+	retail(Vector3(9.0,0,14.25),Vector2(7.0,6.7),"INDOAPRIL",Color("#b32e2e"),Color("#ecc34d"),false,"grocery")
+	named_buildings["indoapril"]=Vector3(9,0,14.25)
+	marks["indoapril"]=Vector3(4.95,0,14.25)
+	retail(Vector3(-10.0,0,-14.6),Vector2(7.0,6.4),"ALFAMADA",Color("#28734b"),Color("#d2bc75"),true,"grocery")
+	named_buildings["alfamada"]=Vector3(-10,0,-14.6)
+	marks["alfamada"]=Vector3(-5.95,0,-14.6)
+	retail(Vector3(-9.7,0,-24.55),Vector2(6.5,6.4),"SELA SANDANG",Color("#87536a"),Color("#e9cbb7"),true,"fashion")
+	named_buildings["clothing"]=Vector3(-9.7,0,-24.55)
+	marks["clothing"]=Vector3(-5.95,0,-24.55)
+	shop(Vector3(8.7,0,-24.5),Vector2(6.4,5.6),Color("#d4ccb5"),"BIMO ELEKTRONIK",Color("#395c79"),false,true)
+	named_buildings["electronics"]=Vector3(8.7,0,-24.5)
+	# A continuous hawker row (the kiosks share a covered strip, not isolated carts).
+	var stall_names:Array[String]=["GOR. ANDI","KOPI UNI","BUAH TONO","BAKSO EKO"]
+	var stall_styles:Array[String]=["fried","coffee","fruit","soup"]
+	var stall_colors:Array[Color]=[Color("#b56c34"),Color("#54725a"),Color("#bd8e36"),Color("#8c4b33")]
+	box_at(Vector3(6.12,.02,-13.25),Vector3(2.0,.04,10.0),Color("#c4b18e"),false,"paver",4)
+	for i in range(4):
+		var at:=Vector3(5.93,0,-9.5-float(i)*2.5)
+		vendor_row.append(at)
+		food_stall(at,stall_names[i],stall_colors[i],stall_styles[i])
+		marks[["kiosk","coffee","fruit","bakso"][i]]=Vector3(4.88,0,at.z)
+	# Connected back streets, homes, tiny workshop and laundry.
 	for data in [
-		[Vector3(-17.5,0,-9.0),Vector2(5.8,7.0),Color("#c5bba2"),1],
-		[Vector3(-17.4,0,1.0),Vector2(5.7,8.0),Color("#b3bcae"),2],
-		[Vector3(-17.2,0,12.2),Vector2(5.5,7.0),Color("#d4c5b2"),1],
-		[Vector3(-10.2,0,19.2),Vector2(6.4,5.6),Color("#bfc9b4"),1],
-		[Vector3(-10.0,0,-23.2),Vector2(6.5,6.2),Color("#cbc1ad"),2],
-		[Vector3(14.1,0,-18.4),Vector2(6.5,7.8),Color("#b7c5b5"),1],
-		[Vector3(14.0,0,-8.1),Vector2(6.3,6.6),Color("#cdc1b0"),2],
-		[Vector3(13.9,0,1.0),Vector2(6.6,7.1),Color("#d0c5a9"),1],
-		[Vector3(14.3,0,13.2),Vector2(6.6,7.5),Color("#c3c9bb"),2],
-		[Vector3(7.2,0,-22.4),Vector2(6.1,6.1),Color("#b7bbae"),1],
-		[Vector3(14.3,0,23.2),Vector2(6.4,5.0),Color("#caba9d"),1]]:
-		house(data[0],data[1],data[2],"",true,int(data[3]))
-	for z:float in [-23.5,23.2]:
-		box_at(Vector3(0,.5,z+signf(z)*2.9),Vector3(41,1,.4),Color("#869784"),true,"plaster",6.0)
-	for x:float in [-20.6,20.6]:
-		box_at(Vector3(x,.65,0),Vector3(.32,1.3,54.6),Color("#83917c"),true,"plaster",8.0)
-	# Storefront awnings, bins, gallon racks, motorbike park, drain.
-	for at:Vector3 in [Vector3(3.25,0,7.8),Vector3(3.22,0,-7.8),Vector3(-3.2,0,15.5),Vector3(3.3,0,-17.2),Vector3(-3.9,0,-8.1),Vector3(3.4,0,17.3)]:
-		var parked:=bike(at,Color("#526663"),false)
+		[Vector3(-18.4,0,-8.4),Vector2(5.6,6.9),Color("#b69b79"),1],
+		[Vector3(-18.4,0,1.0),Vector2(5.7,6.9),Color("#c4c4aa"),2],
+		[Vector3(-18.4,0,11.2),Vector2(5.7,7.5),Color("#d7b38f"),1],
+		[Vector3(-10.8,0,20.5),Vector2(6.8,6.6),Color("#bbb790"),1],
+		[Vector3(-10.7,0,29.4),Vector2(6.5,6.1),Color("#c6ad90"),2],
+		[Vector3(16.6,0,-23.0),Vector2(5.8,7.0),Color("#b9b49c"),2],
+		[Vector3(16.7,0,-13.8),Vector2(5.6,6.8),Color("#d5b997"),1],
+		[Vector3(16.7,0,-4.5),Vector2(5.6,6.3),Color("#adae99"),2],
+		[Vector3(16.7,0,4.7),Vector2(5.6,6.4),Color("#c6b89a"),1],
+		[Vector3(16.7,0,14.7),Vector2(5.6,6.8),Color("#ddc5a6"),2],
+		[Vector3(9.4,0,23.0),Vector2(6.8,5.5),Color("#b4a789"),1],
+		[Vector3(9.4,0,31.2),Vector2(6.8,5.6),Color("#b2b5a0"),2]]:
+		house(data[0],data[1],data[2],"",data[0].x<0,int(data[3]))
+	# Rear lanes have enough room to pass; barriers limit the playable slice.
+	for z:float in [-38.0,38.0]:box_at(Vector3(0,.65,z),Vector3(46,1.3,.35),Color("#a59c85"),true,"plaster",8)
+	for x:float in [-23.25,23.25]:box_at(Vector3(x,.65,0),Vector3(.35,1.3,76),Color("#a59c85"),true,"plaster",8)
+	# Parking stays in frontage bays, not on the pavement.
+	for at:Vector3 in [Vector3(-6.3,0,17.0),Vector3(6.35,0,9.3),Vector3(-6.25,0,-19.1),Vector3(6.35,0,19.4)]:
+		var parked:=bike(at,Color("#394b53"),false)
 		parked.rotation.y=PI/2.0
-	for p:Vector3 in [Vector3(3.75,0,-2.0),Vector3(-4.0,0,11.4),Vector3(3.65,0,9.5)]:
-		box_at(p+Vector3(0,.34,0),Vector3(.33,.68,.35),Color("#7c8172"),false,"metal")
-	for z:float in [-17.0,-5.0,7.0,18.0]:
-		pole(Vector3(-3.1,0,z))
-	for i in range(3):
-		var z0:float=[-17.0,-5.0,7.0][i]
-		var z1:float=[-5.0,7.0,18.0][i]
-		rod(Vector3(-3.1,3.6,z0),Vector3(-3.1,3.4,(z0+z1)*.5),.012,Color("#3f4844"))
-		rod(Vector3(-3.1,3.4,(z0+z1)*.5),Vector3(-3.1,3.6,z1),.012,Color("#3f4844"))
-	# Tropical greenery clusters only where space permits.
-	for at:Vector3 in [Vector3(-18.8,0,18),Vector3(18.2,0,8.6),Vector3(-14.6,0,-18.0),Vector3(18.0,0,-18.5)]:
+	for p:Vector3 in [Vector3(5.8,0,8.0),Vector3(-6.0,0,15.5),Vector3(5.8,0,-7.4)]:
+		box_at(p+Vector3(0,.38,0),Vector3(.48,.76,.44),Color("#646d58"),true,"metal")
+	for z:float in [-27,-16,-5,7,18,29]:pole(Vector3(-5.20,0,z))
+	for i in range(5):
+		var zz:Array=[-27,-16,-5,7,18,29]
+		rod(Vector3(-5.20,3.6,zz[i]),Vector3(-5.20,3.4,(zz[i]+zz[i+1])*.5),.012,Color("#373931"))
+		rod(Vector3(-5.20,3.4,(zz[i]+zz[i+1])*.5),Vector3(-5.20,3.6,zz[i+1]),.012,Color("#373931"))
+	for at:Vector3 in [Vector3(-19.8,0,22),Vector3(20.5,0,9.0),Vector3(-15.4,0,-20),Vector3(20.5,0,-18),Vector3(-7,0,34)]:
 		tree(at)
-	# Road-level traffic with alternating lanes; lightweight models and slowdown.
-	var colors:Array[Color]=[Color("#4f6971"),Color("#965f4a"),Color("#606b57"),Color("#a59a70"),Color("#53585b"),Color("#986f65"),Color("#607f75"),Color("#485e6a")]
+	var colors:Array[Color]=[Color("#3b5666"),Color("#9b4532"),Color("#5a6d4e"),Color("#d2ad59"),Color("#42464b"),Color("#a95e54"),Color("#556e65"),Color("#454d63")]
 	for i in range(8):
 		var direction:float=1.0 if i%2==0 else -1.0
-		var lane:float=-.92 if direction<0 else .92
-		var n:=bike(Vector3(lane,0,-22.0+i*6.1),colors[i],true)
+		var lane:float=-1.35 if direction<0 else 1.35
+		var n:=bike(Vector3(lane,0,-31.0+i*8.6),colors[i],true)
 		n.rotation.y=0.0 if direction<0 else PI
-		traffic.append({"node":n,"direction":direction,"speed":3.0+(i%3)*.7,"lane":lane})
-	# Lightweight public pedestrians follow the narrow pavements.
+		traffic.append({"node":n,"direction":direction,"speed":3.2+(i%3)*.7,"lane":lane})
 	for i in range(4):
 		var walker:=ActorVisual.new()
-		walker.setup(Color("#a98f75") if i%2==0 else Color("#5d7a70"),Color("#414b4d"),Color("#c08a67"),Color("#322925"),i%2==0,"female" if i%2==1 else "male",i%3)
+		walker.setup(Color("#b18251") if i%2==0 else Color("#456e74"),Color("#414b4d"),Color("#c08a67"),Color("#322925"),i%2==0,"female" if i%2==1 else "male",i%3,i+3,{"outfit":"cardigan" if i%2==1 else "tee"})
 		target_root.add_child(walker)
-		var lane:float=-2.75 if i%2==0 else 2.75
-		walker.position=Vector3(lane,0,-16.0+i*10.0)
+		var lane:float=-4.05 if i%2==0 else 4.05
+		walker.position=Vector3(lane,0,-27.0+i*14.0)
 		var direction:float=1.0 if i%2==0 else -1.0
 		walker.rotation.y=PI if direction>0 else 0.0
-		walkers.append({"node":walker,"direction":direction,"speed":1.08+(i%3)*.17})
-	box_at(Vector3(-2.15,1.25,-23.2),Vector3(.12,2.5,.12),Color("#67716c"),false,"metal")
-	board(Vector3(-2.15,2.5,-23.2),Vector3(2.5,.45,.10),"INSTITUT BUITENZORG →",Color("#44685d"),Color("#f3e5c9"),.0045)
+		add_box_collider(walker,Vector3(0,.86,0),Vector3(.45,1.72,.45),2)
+		walkers.append({"node":walker,"direction":direction,"speed":1.05+(i%3)*.15})
+	# Academic zone connection (accessible from street, not a completed university map).
+	box_at(Vector3(-5.55,1.65,-34.2),Vector3(.19,3.3,.19),Color("#665746"),true,"metal")
+	box_at(Vector3(-2.65,1.65,-34.2),Vector3(.19,3.3,.19),Color("#665746"),true,"metal")
+	board(Vector3(-4.1,3.15,-34.2),Vector3(3.25,.54,.14),"INSTITUT BUITENZORG",Color("#815335"),Color("#f9e9c5"),.006)
+	marks["campus_gate"]=Vector3(-4.10,0,-33.3)
+	build_horizon()
+
+func retail(at:Vector3,size:Vector2,title:String,accent:Color,secondary:Color,front_east:bool,kind:String)->void:
+	var facing:float=1.0 if front_east else -1.0
+	var front:float=facing*size.x*.5
+	# Ventilated flat roof and prominent double-color fascia. No borrowed logos.
+	box_at(at+Vector3(0,.055,0),Vector3(size.x,.10,size.y),Color("#d8cbb3"),false,"tile",2.5)
+	box_at(at+Vector3(-front,1.55,0),Vector3(.18,3.10,size.y),Color("#e4d7c1"),true,"plaster")
+	for z:float in [-size.y*.5,size.y*.5]:box_at(at+Vector3(0,1.55,z),Vector3(size.x,3.10,.18),Color("#e4d7c1"),true,"plaster")
+	box_at(at+Vector3(0,3.17,0),Vector3(size.x+.35,.18,size.y+.4),Color("#9d9a8d"),true,"metal")
+	box_at(at+Vector3(front+facing*.11,2.69,0),Vector3(.24,.17,size.y+.12),secondary)
+	board(at+Vector3(front+facing*.085,2.97,0),Vector3(.19,.50,size.y+.12),title,accent,Color("#fff5de"),.012,PI/2 if front_east else -PI/2)
+	box_at(at+Vector3(front+facing*.45,2.43,0),Vector3(1.15,.12,size.y+.2),accent,false,"metal")
+	# Shop windows are opaque-tinted stylised glass. Central doorway is open.
+	for side:float in [-1,1]:
+		var length:float=size.y*.5-.91
+		var mid:float=side*(.91+length*.5)
+		box_at(at+Vector3(front,1.20,mid),Vector3(.18,2.4,length),Color("#444b48"),true,"metal")
+		box_at(at+Vector3(front+facing*.10,1.32,mid),Vector3(.045,1.76,length-.15),Color("#819995"))
+		box_at(at+Vector3(front+facing*.13,1.30,mid+side*.10),Vector3(.04,1.65,.032),Color("#d5cbb3"))
+		box_at(at+Vector3(front+facing*.14,.45,mid),Vector3(.04,.35,length-.12),accent)
+		# Poster panel (original signage rather than imitation brand adverts).
+		board(at+Vector3(front+facing*.15,1.15,mid),Vector3(.05,.54,.72),"SANDANG" if kind=="fashion" else "BUKA",secondary,Color("#3a392d"),.005,PI/2 if front_east else -PI/2)
+	for z:float in [-.93,.93]:box_at(at+Vector3(front,1.15,z),Vector3(.25,2.3,.13),accent,true,"metal")
+	box_at(at+Vector3(front,2.42,0),Vector3(.20,.24,1.88),accent,true)
+	# Roadside marker stands in frontage, never blocks the sidewalk.
+	var sign_pos:=at+Vector3(front+facing*.48,0,size.y*.5-.5)
+	box_at(sign_pos+Vector3(0,1.44,0),Vector3(.15,2.88,.15),Color("#5e594c"),true,"metal")
+	box_at(sign_pos+Vector3(0,2.70,0),Vector3(.20,.48,.98),secondary)
+	board(sign_pos+Vector3(0,3.06,0),Vector3(.20,.63,1.1),title,accent,Color("#fff4dc"),.0055,PI/2 if front_east else -PI/2)
+	sign_at(sign_pos+Vector3(-facing*.112,3.06,0),title,Color("#fff4dc"),.003,-PI/2 if front_east else PI/2)
+	shop_signs[title]=sign_pos
+	# Display racks are positioned out of the central aisle.
+	for side:float in [-1,1]:
+		var rack:=at+Vector3(-facing*1.05,0,side*(size.y*.5-1.1))
+		if kind=="fashion":
+			box_at(rack+Vector3(0,.82,0),Vector3(.65,1.64,.12),Color("#725b47"),true,"wood")
+			box_at(rack+Vector3(0,1.62,0),Vector3(.65,.08,1.32),Color("#82644c"),false,"wood")
+			for k in range(5):
+				var c:Array[Color]=[Color("#927753"),Color("#8b4654"),Color("#315e76"),Color("#716b54"),Color("#dbcdab")]
+				box_at(rack+Vector3(0,1.23,-.51+k*.25),Vector3(.43,.56,.18),c[k])
+				box_at(rack+Vector3(0,1.42,-.51+k*.25),Vector3(.50,.12,.22),c[k])
+		else:
+			box_at(rack+Vector3(0,.84,0),Vector3(.8,1.68,1.60),Color("#a59b86"),true,"wood")
+			for y:float in [.34,.8,1.24]:
+				for j in range(5):
+					var colors:Array[Color]=[secondary,accent,Color("#6d8867"),Color("#c9bca6"),Color("#9b6552")]
+					box_at(rack+Vector3(facing*.43,y,-.62+j*.31),Vector3(.25,.21,.19),colors[j])
+	box_at(at+Vector3(-facing*size.x*.30,.62,0),Vector3(.77,1.24,1.60),Color("#b39a75"),true,"wood")
+	box_at(at+Vector3(-facing*size.x*.30,1.35,0),Vector3(.93,.15,1.73),Color("#dfd0ae"),false,"tile")
+	box_at(at+Vector3(-facing*size.x*.30,1.51,.4),Vector3(.28,.20,.30),Color("#514d42"))
+
+func food_stall(at:Vector3,title:String,color:Color,style:String)->void:
+	# Shared row of simple warung carts, each with category-specific stock.
+	box_at(at+Vector3(0,.54,0),Vector3(1.15,1.08,2.12),color,true,"wood")
+	box_at(at+Vector3(0,1.13,0),Vector3(1.28,.10,2.2),Color("#e5dbc5"),false,"metal")
+	for x:float in [-.49,.49]:
+		for z:float in [-.98,.98]:box_at(at+Vector3(x,1.64,z),Vector3(.065,.96,.065),Color("#625d51"),false,"metal")
+	for j in range(7):box_at(at+Vector3(0,2.15,-.98+j*.32),Vector3(1.60,.10,.32),color if j%2==0 else Color("#ddd1b6"),false,"metal")
+	board(at+Vector3(-.75,2.02,0),Vector3(.10,.39,2.22),title,color,Color("#fff2ce"),.008,-PI/2)
+	match style:
+		"fried":
+			for i in range(3):
+				box_at(at+Vector3(0,1.24,-.65+i*.64),Vector3(.72,.08,.51),Color("#6b7471"))
+				for j in range(4):
+					sphere_at(at+Vector3(-.19+j*.12,1.33,-.65+i*.64),Vector3(.19,.10,.20),Color("#d4a343") if i!=1 else Color("#bc7837"))
+		"coffee":
+			for j in range(5):cylinder_at(at+Vector3(-.24,1.29,-.8+j*.37),.10,.24,Color("#c9bba5"))
+			cylinder_at(at+Vector3(.26,1.42,.6),.18,.5,Color("#5f6c70"))
+			cylinder_at(at+Vector3(.29,1.39,-.55),.19,.44,Color("#7b604d"))
+		"fruit":
+			for k in range(3):
+				box_at(at+Vector3(.05,1.25,-.65+k*.64),Vector3(.73,.18,.52),Color("#7d694c"),false,"wood")
+				for j in range(5):sphere_at(at+Vector3(-.24+j*.12,1.42,-.65+k*.64),Vector3(.19,.18,.18),[Color("#cf8f2d"),Color("#789d4e"),Color("#be4330")][k])
+		"soup":
+			cylinder_at(at+Vector3(.15,1.43,-.62),.28,.48,Color("#9caaa5"))
+			cylinder_at(at+Vector3(.15,1.69,-.62),.30,.06,Color("#c9d0c9"))
+			for i in range(3):
+				cylinder_at(at+Vector3(-.12,1.28,.05+i*.32),.14,.15,Color("#e9ddc4"))
+				sphere_at(at+Vector3(-.12,1.37,.05+i*.32),Vector3(.14,.10,.14),Color("#b28c64"))
+
+func build_horizon()->void:
+	# Distant low-poly silhouettes hide the empty world horizon; no collision.
+	for side:float in [-1,1]:
+		for i in range(7):
+			var z:float=-58.0+float(i)*19
+			sphere_at(Vector3(side*(39.0+float(i%3)*6),3.3+float(i%3)*1.25,z),Vector3(24,11+float(i%3)*4,26),Color("#768d7a"))
+			box_at(Vector3(side*30.5,2.8+float(i%2),z*.79),Vector3(6.5,5.6+float(i%2)*2,7.9),Color("#acaa94"),false,"plaster")
+	for z:float in [-54,55]:
+		for x in range(-40,41,13):
+			sphere_at(Vector3(float(x),2.9,z),Vector3(24,12,21),Color("#92a696"))
+	cloud_root=Node3D.new();cloud_root.name="CloudBanks";target_root.add_child(cloud_root)
+	for i in range(7):
+		var at:=Vector3(-40.0+float(i)*15,15.0+float(i%3)*2,-53.0+float(i%2)*92.0)
+		for j in range(3):sphere_at(at+Vector3(float(j)*3.6,0,0),Vector3(9,2.1,5),Color("#f4ead6"),cloud_root)
+
+func build_campus()->void:
+	var cx:float=CAMPUS_CENTER
+	box_at(Vector3(cx,-.24,0),Vector3(26,.48,28),Color("#c8bfa5"),true,"paver",4)
+	box_at(Vector3(cx,.05,1),Vector3(7.2,.1,20),Color("#d5c9b0"),false,"tile",5)
+	for side:float in [-1,1]:
+		box_at(Vector3(cx+side*11.8,.65,0),Vector3(.25,1.3,28),Color("#9d9b82"),true,"brick")
+		box_at(Vector3(cx+side*7,0.2,2.7),Vector3(4.5,.4,6.4),Color("#7f825a"),true,"brick")
+		for z:float in [0,4]:tree(Vector3(cx+side*7,.25,z))
+		bench(Vector3(cx+side*4,0,4.7),true)
+	# Academic hall has a readable, original identity and solid structure.
+	box_at(Vector3(cx,2.3,-8.8),Vector3(22,4.6,5.5),Color("#dbccad"),true,"plaster",4)
+	box_at(Vector3(cx,4.72,-8.8),Vector3(22.5,.24,5.9),Color("#78604c"),false,"roof")
+	for x in range(-9,10,3):
+		box_at(Vector3(cx+float(x),1.9,-5.98),Vector3(1.55,2.2,.13),Color("#526b67"))
+		box_at(Vector3(cx+float(x),1.9,-5.87),Vector3(.09,2.3,.08),Color("#e8d7bd"))
+	for x:float in [-9,-5,-1,3,7]:
+		box_at(Vector3(cx+x,1.45,-4.85),Vector3(.34,2.90,.34),Color("#b19b80"),true,"plaster")
+	box_at(Vector3(cx,3.03,-4.85),Vector3(21,.20,2.6),Color("#a78f72"),false,"wood")
+	board(Vector3(cx,3.92,-5.89),Vector3(8.5,.72,.20),"INSTITUT BUITENZORG • PKU",Color("#795039"),Color("#ffeed0"),.013)
+	marks["campus_exit"]=Vector3(cx,0,11.7)
+	marks["academic_board"]=Vector3(cx-3.0,0,-3.2)
+	board(Vector3(cx-3.0,1.95,-4.1),Vector3(2.25,.95,.16),"PENGUMUMAN MAHASISWA",Color("#596b54"),Color("#f0e6ca"),.005)
+	box_at(Vector3(cx,.65,13.8),Vector3(26,1.3,.25),Color("#9d9b82"),true,"brick")
+	box_at(Vector3(cx,.65,-13.8),Vector3(26,1.3,.25),Color("#9d9b82"),true,"brick")
 
 func build_dorm(id:String,cx:float,wall:Color) -> void:
 	box_at(Vector3(cx,-.23,0),Vector3(11.4,.45,10.2),Color("#e0d9c8"),true,"tile",3.5)
@@ -179,25 +328,27 @@ func build_dorm(id:String,cx:float,wall:Color) -> void:
 	desk(Vector3(cx+3.05,0,-3.6))
 	# Shared lounge and laundry corner.
 	box_at(Vector3(cx+4.05,.37,3.6),Vector3(2.25,.74,.75),Color("#a39a83"),true,"wood")
-	box_at(Vector3(cx+4.05,.88,3.89),Vector3(2.25,.55,.18),Color("#817f70"))
+	box_at(Vector3(cx+4.05,.88,3.89),Vector3(2.25,.55,.18),Color("#817f70"),true,"wood")
 	box_at(Vector3(cx+3.3,.36,2.0),Vector3(1.2,.72,.72),Color("#bba37d"),true,"wood")
 	for x:float in [2.7,4.3]:
-		box_at(Vector3(cx+x,.22,1.2),Vector3(.42,.44,.42),Color("#7b8d83"))
+		box_at(Vector3(cx+x,.22,1.2),Vector3(.42,.44,.42),Color("#7b8d83"),true,"wood")
 	box_at(Vector3(cx+4.96,.55,1.25),Vector3(.68,1.1,.65),Color("#c4c9c6"),true,"metal")
 	# Bedding, rug, suitcase, personal desk details.
 	box_at(Vector3(cx-3.15,.055,2.75),Vector3(1.7,.035,1.2),Color("#a7a68c"),false,"wood")
-	box_at(Vector3(cx-2.8,.20,3.5),Vector3(.70,.40,.35),Color("#a2774f"),false,"wood")
-	box_at(Vector3(cx-2.8,.42,3.5),Vector3(.28,.04,.08),Color("#3b4b4a"))
+	box_at(Vector3(cx-2.8,.20,3.65),Vector3(.70,.40,.35),Color("#9e7754"),true,"wood")
+	box_at(Vector3(cx-2.8,.42,3.65),Vector3(.28,.04,.08),Color("#3b4b4a"))
 	board(Vector3(cx,2.35,4.82),Vector3(1.85,.36,.08),"GEDUNG PUTRA" if id=="male" else "GEDUNG PUTRI",Color("#3e6158"),Color("#f3e6ca"),.005,PI)
 	# The room and hallway labels are functional waypoint cues.
 	board(Vector3(cx-1.2,2.34,2.55),Vector3(.08,.30,1.22),"KAMAR KAMU",Color("#4a6156"),Color("#f4e7c6"),.0045,PI/2)
 	board(Vector3(cx+1.20,2.34,2.55),Vector3(.08,.30,1.38),"RUANG BERSAMA",Color("#4a6156"),Color("#f4e7c6"),.0045,-PI/2)
 	marks["exit_"+id]=Vector3(cx,0,4.35)
-	marks["suitcase_"+id]=Vector3(cx-2.8,0,3.5)
+	marks["suitcase_"+id]=Vector3(cx-2.8,0,3.05)
 	marks["bed_"+id]=Vector3(cx-4.3,0,2.95)
-	marks["desk_"+id]=Vector3(cx-3.3,0,1.6)
-	books[id]=box_at(Vector3(cx-3.68,.86,1.77),Vector3(.24,.06,.30),Color("#b88b61"),false,"wood")
+	marks["desk_"+id]=Vector3(cx-3.3,0,2.25)
+	books[id]=notebook(Vector3(cx-3.68,.86,1.77))
 	books[id].visible=false
+	source_books[id]=notebook(Vector3(cx-2.8,.46,3.65))
+	source_books[id].visible=true
 	marks["lounge_"+id]=Vector3(cx+3.25,0,2.5)
 	marks["decor_"+id]=Vector3(cx-2.15,0,2.6)
 	build_decor(id,cx)
@@ -228,16 +379,26 @@ func box_at(at:Vector3,size:Vector3,color:Color,solid:bool=false,tex:String="",t
 	m.material_override=mat(color,tex,tiling)
 	parent_node.add_child(m)
 	m.position=at
-	if solid:
-		var body:=StaticBody3D.new()
-		var coll:=CollisionShape3D.new()
-		var shape:=BoxShape3D.new()
-		shape.size=size
-		coll.shape=shape
-		body.add_child(coll)
-		parent_node.add_child(body)
-		body.position=at
+	if solid:add_box_collider(parent_node,at,size)
 	return m
+
+func add_box_collider(host:Node3D,at:Vector3,size:Vector3,layer:int=1)->StaticBody3D:
+	var body:=StaticBody3D.new()
+	body.name="Solid"
+	body.collision_layer=layer
+	body.collision_mask=0
+	var coll:=CollisionShape3D.new()
+	var shape:=BoxShape3D.new();shape.size=size
+	coll.shape=shape;body.add_child(coll);host.add_child(body);body.position=at
+	solid_count+=1
+	return body
+
+func notebook(at:Vector3)->Node3D:
+	var root:=Node3D.new();root.name="Notebook";target_root.add_child(root);root.position=at
+	box_at(Vector3.ZERO,Vector3(.24,.035,.30),Color("#9d472b"),false,"",1,root)
+	box_at(Vector3(.005,-.017,0),Vector3(.226,.030,.282),Color("#eee0bb"),false,"",1,root)
+	box_at(Vector3(0,.019,-.06),Vector3(.125,.003,.07),Color("#f3e5c6"),false,"",1,root)
+	return root
 
 func sphere_at(at:Vector3,size:Vector3,color:Color,parent:Node3D=null) -> MeshInstance3D:
 	var host:Node3D=target_root if parent==null else parent
@@ -312,8 +473,15 @@ func house(at:Vector3,size:Vector2,color:Color,value:String,front_east:bool,leve
 	box_at(at+Vector3(front,.99,0),Vector3(.15,1.98,1.22),Color("#8a755b"),false,"wood")
 	box_at(at+Vector3(front+signf(front)*.085,1.05,.25),Vector3(.07,.08,.10),Color("#d2b184"))
 	for side:float in [-1,1]:
-		var roof:=box_at(at+Vector3(side*size.x*.255,h+.42,0),Vector3(size.x*.57,.18,size.y+.45),Color("#c7a086"),false,"roof",3.0)
+		var roof:=box_at(at+Vector3(side*size.x*.255,h+.42,0),Vector3(size.x*.57,.18,size.y+.45),Color("#965437") if value.begins_with("KOS") else Color("#ad7954"),false,"roof",3.0)
 		roof.rotation_degrees.z=-side*16.0
+	if value.begins_with("KOS"):
+		# Brick plinth, balcony rails, sun shading and decorative stonework.
+		box_at(at+Vector3(front+signf(front)*.075,.35,0),Vector3(.15,.70,size.y),Color("#ad7a56"),false,"brick",3)
+		for j in range(6):
+			box_at(at+Vector3(front+signf(front)*.35,3.45,-size.y*.43+float(j)*size.y*.17),Vector3(.09,1.16,.10),Color("#6d5140"),false,"wood")
+		box_at(at+Vector3(front+signf(front)*.32,4.10,0),Vector3(.34,.12,size.y),Color("#6d5140"),false,"wood")
+		box_at(at+Vector3(front+signf(front)*.4,2.45,0),Vector3(.94,.14,2.1),Color("#975c3b"),false,"metal")
 	if value!="":
 		board(at+Vector3(front+signf(front)*.04,2.37,0),Vector3(.19,.48,minf(size.y-.2,3.5)),value,Color("#527165") if front_east else Color("#655f4d"),Color("#f1e6c8"),.0095,PI/2 if front_east else -PI/2)
 
@@ -346,7 +514,7 @@ func shop(at:Vector3,size:Vector2,color:Color,title:String,awning:Color,food:boo
 		for z:float in [1.55,-1.90]:
 			desk(at+Vector3(1.15,0,z))
 			for side:float in [-1,1]:
-				box_at(at+Vector3(1.15+side*.6,.22,z),Vector3(.43,.44,.43),Color("#70877c"))
+				box_at(at+Vector3(1.15+side*.6,.22,z),Vector3(.43,.44,.43),Color("#70877c"),true,"wood")
 
 func door_frame(at:Vector3,sideways:bool) -> void:
 	for z:float in [-.75,.75]:
@@ -373,7 +541,7 @@ func desk(at:Vector3) -> void:
 
 func bench(at:Vector3,sideways:bool=false) -> void:
 	var size:Vector3=Vector3(.40,.11,1.3) if sideways else Vector3(1.3,.11,.4)
-	box_at(at+Vector3(0,.45,0),size,Color("#ab8e6b"),false,"wood")
+	box_at(at+Vector3(0,.45,0),size,Color("#a77b4e"),true,"wood")
 	box_at(at+Vector3(0,.20,0),Vector3(.24,.4,.90) if sideways else Vector3(.90,.4,.24),Color("#7e7565"))
 
 func cart(at:Vector3,value:String,color:Color) -> void:
@@ -391,12 +559,14 @@ func plant(at:Vector3,size:float) -> void:
 		sphere_at(at+Vector3(cos(ang)*size*.26,.36+size*.13,sin(ang)*size*.26),Vector3(size*.65,size*.68,size*.48),Color("#809b67"))
 
 func tree(at:Vector3) -> void:
-	cylinder_at(at+Vector3(0,1.25,0),.16,2.5,Color("#78654e"))
+	cylinder_at(at+Vector3(0,1.25,0),.16,2.5,Color("#76543b"))
+	add_box_collider(target_root,at+Vector3(0,1.25,0),Vector3(.34,2.5,.34))
 	for i in range(4):
 		sphere_at(at+Vector3((i-1.5)*.45,2.75+i*.18,(i%2)*.4),Vector3(2,1.7,1.6),Color("#7a996a") if i%2==0 else Color("#9ab77e"))
 
 func pole(at:Vector3) -> void:
 	cylinder_at(at+Vector3(0,1.9,0),.075,3.8,Color("#65716a"))
+	add_box_collider(target_root,at+Vector3(0,1.9,0),Vector3(.16,3.8,.16))
 	box_at(at+Vector3(0,3.56,0),Vector3(.42,.08,.10),Color("#53645b"))
 	box_at(at+Vector3(.18,3.53,0),Vector3(.31,.10,.25),Color("#dacfa7"))
 
@@ -415,6 +585,7 @@ func bike(at:Vector3,color:Color,rider:bool) -> Node3D:
 	box_at(Vector3(0,.96,-.50),Vector3(.56,.07,.09),Color("#4e5753"),false,"",1,n)
 	box_at(Vector3(0,.80,-.62),Vector3(.16,.18,.07),Color("#f0dfb3"),false,"",1,n)
 	box_at(Vector3(0,.58,.63),Vector3(.15,.09,.07),Color("#b76150"),false,"",1,n)
+	add_box_collider(n,Vector3(0,.49,0),Vector3(.65,.98,1.55),4 if rider else 1)
 	if rider:
 		sphere_at(Vector3(0,1.07,.10),Vector3(.43,.60,.34),Color("#858e7f"),n)
 		sphere_at(Vector3(0,1.49,.05),Vector3(.34,.35,.32),Color("#485751"),n)
@@ -428,11 +599,13 @@ func update_traffic(delta:float,minute:int,player_at:Vector3,active:bool) -> voi
 		var item:Dictionary=traffic[i]
 		var n:Node3D=item["node"]
 		n.visible=i<4 if reduced_detail else (busy or i<5)
+		for child in n.get_children():
+			if child is StaticBody3D:child.collision_layer=4 if n.visible else 0
 		var direction:float=item["direction"]
 		var speed:float=item["speed"]
 		var ahead:float=(player_at.z-n.position.z)*direction
 		if absf(player_at.x-n.position.x)<.85 and ahead>-.25 and ahead<2.7:
-			speed=.25
+			speed=0.0
 		# Slow for preceding visible vehicles, preserving gaps.
 		for other in traffic:
 			if other==item:continue
@@ -441,24 +614,29 @@ func update_traffic(delta:float,minute:int,player_at:Vector3,active:bool) -> voi
 				var gap:float=(other_n.position.z-n.position.z)*direction
 				if gap>0 and gap<2.0:speed=minf(speed,1.0)
 		n.position.z+=speed*direction*delta
-		if n.position.z>24.8:n.position.z=-24.8
-		if n.position.z< -24.8:n.position.z=24.8
+		if n.position.z>36.5:n.position.z=-36.5
+		if n.position.z< -36.5:n.position.z=36.5
 
 	for i in walkers.size():
 		var item:Dictionary=walkers[i]
 		var walker:ActorVisual=item["node"]
 		walker.visible=i<2 if reduced_detail else (busy or i<2)
+		for child in walker.get_children():
+			if child is StaticBody3D:child.collision_layer=2 if walker.visible else 0
 		if not walker.visible:continue
 		var direction:float=item["direction"]
 		var speed:float=item["speed"]
-		if player_at.distance_to(walker.position)<1.25:speed=.1
+		if player_at.distance_to(walker.position)<1.0:speed=0.0
 		walker.position.z+=speed*direction*delta
-		if walker.position.z>24.2:walker.position.z=-24.2
-		if walker.position.z< -24.2:walker.position.z=24.2
+		if walker.position.z>36.2:walker.position.z=-36.2
+		if walker.position.z< -36.2:walker.position.z=36.2
 		walker.animate_walk(delta,speed)
 
 func show_placed_book(dorm:String,active:bool) -> void:
 	for id in books:books[id].visible=active and id==dorm
+
+func show_source_book(dorm:String,active:bool)->void:
+	for id in source_books:source_books[id].visible=active and id==dorm
 
 func build_decor(id:String,cx:float)->void:
 	var entries:Dictionary={}

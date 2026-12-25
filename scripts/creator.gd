@@ -5,7 +5,7 @@ signal accepted(profile:Dictionary)
 signal cancelled
 var root:Control
 var card:PanelContainer
-var profile:Dictionary={"name":"Mahasiswa","gender":"male","skin":1,"hair":0,"hair_color":0,"shirt":0}
+var profile:Dictionary={"name":"Mahasiswa","gender":"male","skin":1,"hair":0,"hair_color":0,"shirt":0,"outfit":"tee","budget":"balanced"}
 var field:LineEdit
 var assignment:Label
 var gender_opt:OptionButton
@@ -13,6 +13,8 @@ var skin_opt:OptionButton
 var hair_opt:OptionButton
 var hair_color_opt:OptionButton
 var shirt_opt:OptionButton
+var budget_opt:OptionButton
+var budget_note:Label
 var viewport:SubViewport
 var actor:ActorVisual
 var camera:Camera3D
@@ -24,20 +26,21 @@ func _ready() -> void:
 	add_child(root)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var theme:=Theme.new()
-	theme.default_font_size=18
+	theme.default_font_size=19
+	theme.default_font=preload("res://assets/fonts/BodySans.ttf")
 	for type_name:String in ["Button","OptionButton","LineEdit"]:
 		for state:String in ["normal","hover","pressed","focus"]:
 			var style:=StyleBoxFlat.new()
-			style.bg_color=Color("#345455") if state=="normal" else Color("#486965")
+			style.bg_color=Color("#8d6245") if state=="normal" else Color("#ae7953")
 			style.set_corner_radius_all(7)
 			style.set_border_width_all(1)
-			style.border_color=Color("#68827b")
+			style.border_color=Color("#b99c76")
 			for edge:int in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:style.set_content_margin(edge,8)
 			theme.set_stylebox(state,type_name,style)
 		theme.set_color("font_color",type_name,Color("#f3e9d4"))
 	root.theme=theme
 	var bg:=ColorRect.new()
-	bg.color=Color("#172a2d")
+	bg.color=Color("#352e27")
 	root.add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var margin:=MarginContainer.new()
@@ -48,16 +51,20 @@ func _ready() -> void:
 	split.add_theme_constant_override("separation",26)
 	margin.add_child(split)
 	card=PanelContainer.new()
-	card.custom_minimum_size.x=435
+	card.custom_minimum_size.x=485
 	var panel_style:=StyleBoxFlat.new()
-	panel_style.bg_color=Color("#263d3f")
+	panel_style.bg_color=Color("#493b30")
 	panel_style.set_corner_radius_all(13)
 	for s:int in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:panel_style.set_content_margin(s,22)
 	card.add_theme_stylebox_override("panel",panel_style)
 	split.add_child(card)
 	var box:=VBoxContainer.new()
 	box.add_theme_constant_override("separation",8)
-	card.add_child(box)
+	var scroll:=ScrollContainer.new()
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	card.add_child(scroll)
+	box.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	scroll.add_child(box)
 	box.add_child(label("Buat karakter",32,Color("#f1dcae")))
 	box.add_child(label("KOS BONE  ·  MAHASISWA BARU",15,Color("#c8cbb5")))
 	box.add_child(label("Nama panggilan",16))
@@ -69,9 +76,13 @@ func _ready() -> void:
 	box.add_child(field)
 	gender_opt=select_row(box,"Karakter",["Laki-laki","Perempuan"],0)
 	skin_opt=select_row(box,"Warna kulit",["Terang","Sawo matang","Cokelat","Gelap"],1)
-	hair_opt=select_row(box,"Model rambut",["Pendek","Bergelombang","Panjang"],0)
+	hair_opt=select_row(box,"Model rambut",["Pendek","Bergelombang","Panjang","Sanggul","Hijab","Topi"],0)
 	hair_color_opt=select_row(box,"Warna rambut",["Hitam","Cokelat gelap","Cokelat"],0)
-	shirt_opt=select_row(box,"Pakaian",["Hijau gelap","Terracotta","Zaitun","Krem","Ungu tua"],0)
+	shirt_opt=select_row(box,"Warna kaos",["Hijau gelap","Terracotta","Zaitun","Krem","Ungu tua"],0)
+	budget_opt=select_row(box,"Anggaran",["Ketat · Rp180.000","Seimbang · Rp350.000","Longgar · Rp600.000"],1)
+	budget_note=label("Anggaran mingguan fiktif; tidak memengaruhi kemampuan atau kepribadian.",16,Color("#e1caab"))
+	budget_note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(budget_note)
 	assignment=label("Kos Bone — Gedung Putra",18,Color("#e8c78c"))
 	box.add_child(assignment)
 	var note:=label("Penempatan gedung dan teman kos mengikuti pilihan karakter.",15,Color("#b9c7b7"))
@@ -153,7 +164,7 @@ func _ready() -> void:
 	var cap:=label("Geser untuk memutar model",14,Color("#c4d0c2"))
 	cap.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	right.add_child(cap)
-	for o in [gender_opt,skin_opt,hair_opt,hair_color_opt,shirt_opt]:
+	for o in [gender_opt,skin_opt,hair_opt,hair_color_opt,shirt_opt,budget_opt]:
 		o.item_selected.connect(func(_index:int): update_preview())
 	root.hide()
 
@@ -185,9 +196,10 @@ func open(existing:Dictionary={}) -> void:
 	field.text="" if str(profile.get("name","Mahasiswa"))=="Mahasiswa" else str(profile.get("name","Mahasiswa"))
 	gender_opt.select(1 if str(profile.get("gender","male"))=="female" else 0)
 	skin_opt.select(clampi(int(profile.get("skin",1)),0,3))
-	hair_opt.select(clampi(int(profile.get("hair",0)),0,2))
+	hair_opt.select(clampi(int(profile.get("hair",0)),0,5))
 	hair_color_opt.select(clampi(int(profile.get("hair_color",0)),0,2))
 	shirt_opt.select(clampi(int(profile.get("shirt",0)),0,4))
+	budget_opt.select(maxi(0,["careful","balanced","flexible"].find(str(profile.get("budget","balanced")))))
 	update_preview()
 	root.show()
 	viewport.render_target_update_mode=SubViewport.UPDATE_ALWAYS
@@ -205,6 +217,8 @@ func update_preview() -> void:
 	profile["hair"]=hair_opt.selected
 	profile["hair_color"]=hair_color_opt.selected
 	profile["shirt"]=shirt_opt.selected
+	profile["budget"]=["careful","balanced","flexible"][budget_opt.selected]
+	profile["outfit"]="tee"
 	assignment.text="Kos Bone — Gedung Putri" if profile["gender"]=="female" else "Kos Bone — Gedung Putra"
 	actor.apply_profile(profile,true)
 
