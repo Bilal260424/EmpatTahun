@@ -374,7 +374,7 @@ func interact(id:String)->void:
 		else:dialog("Koper","Barangmu sudah tertata.",[opt("Tutup","close")])
 		return
 	if id.begins_with("bed_"):
-		if stage<4:dialog("Tempat tidur","Selesaikan agenda awal dahulu.",[opt("Baik","close")])
+		if stage<1:dialog("Tempat tidur","Temui Ibu Chaca dan terima kunci kamar dahulu.",[opt("Baik","close")])
 		else:dialog("Tempat tidur","Akhiri hari, pulihkan energi dan simpan progres?",[opt("Tidur sampai besok pagi","sleep"),opt("Belum","close")])
 		return
 	if id.begins_with("desk_"):
