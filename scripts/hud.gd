@@ -100,8 +100,10 @@ func _ready() -> void:
 	action_button.pressed.connect(func(): action.emit("interact"))
 	action_button.disabled = true
 
-	help_label = _label("WASD / panah  •  tahan klik kanan: kamera  •  M: agenda",15,Color("#e8e0ce"))
-	_place(help_label,0,1,0,1,22,-32,650,-9)
+	help_label = _label("WASD / panah  •  tahan klik kanan: kamera  •  M: agenda",15,Color("#f2eadb"))
+	var help_panel:=_panel(Color("#263b38"))
+	_place(help_panel,0,1,0,1,16,-42,670,-8)
+	help_panel.add_child(help_label)
 
 	joystick_hint = _panel()
 	_place(joystick_hint,0,1,0,1,24,-205,166,-65)
