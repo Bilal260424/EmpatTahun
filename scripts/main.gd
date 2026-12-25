@@ -56,6 +56,15 @@ var low_detail:bool=OS.has_feature("mobile")
 var game_started:bool=false
 var save_load_error:String=""
 
+func _notification(what:int)->void:
+	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_WM_CLOSE_REQUEST] and game_started and not creator.is_open():
+		save_game()
+
+func backup_existing_save()->void:
+	var old_path:String=existing_save_path()
+	if old_path=="" or not FileAccess.file_exists(old_path):return
+	DirAccess.copy_absolute(ProjectSettings.globalize_path(old_path),ProjectSettings.globalize_path(SAVE_PATH+".bak"))
+
 func _ready() -> void:
 	lighting()
 	neighborhood=Neighborhood.new()
@@ -312,13 +321,16 @@ func close_dialog()->void:
 	refresh()
 
 func title_screen()->void:
+	game_started=false
 	var choices:Array=[opt("Buat karakter & mulai","start")]
 	if has_save():choices.append(opt("Lanjutkan permainan","load"))
 	dialog("EMPAT TAHUN","HARI 1 · H-7 Orientasi Mahasiswa Baru\n\nSebuah perjalanan baru dimulai di Buitenzorg. Buat karakter, temui Ibu Chaca, dan kenali penghuni Kos Bone.",choices)
 
 func accept_character(value:Dictionary)->void:
+	backup_existing_save()
 	profile=normalize_profile(value)
 	new_game(false)
+	game_started=true
 	dialog("Selamat datang, "+str(profile["name"]),"Kamu tinggal di Kos Bone, "+building_name()+". Anggaran awal Rp"+hud.money_text(cash)+"; uang kos dan kuliah sudah dianggap dibayar pada prolog ini.\n\nTemui Ibu Chaca untuk menerima kunci kamar.",[opt("Mulai","close")])
 
 func normalize_profile(value:Dictionary)->Dictionary:
@@ -506,13 +518,13 @@ func handle_action(id:String)->void:
 				save_game()
 				dialog("Hari %d · Pagi" % day,"Hari baru di Kos Bone. Kunjungi Institut Buitenzorg untuk latihan PKU dan kenalan dengan dosen. Anggaran baru masuk setiap tujuh hari.",[opt("Mulai hari","close")])
 			else:close_dialog()
-		"menu":dialog("Menu","Permainan dijeda. Simpan progres sebelum keluar.",[opt("Lanjut","close"),opt("Simpan progres","save"),opt("Muat simpanan","load",not has_save()),opt("Kontrol PC / HP","toggle_mobile"),opt("Grafis: "+("Hemat" if low_detail else "Standar"),"toggle_graphics"),opt("Mulai baru","confirm_reset")])
+		"menu":dialog("Menu","Permainan dijeda. Progres tersimpan otomatis saat tidur, aplikasi dijeda, atau ditutup. Gunakan Simpan progres untuk membuat simpanan manual.",[opt("Lanjut","close"),opt("Simpan progres","save"),opt("Muat simpanan","load",not has_save()),opt("Kontrol PC / HP","toggle_mobile"),opt("Grafis: "+("Hemat" if low_detail else "Standar"),"toggle_graphics"),opt("Mulai baru","confirm_reset")])
 		"save":
 			var done:bool=save_game()
 			close_dialog();hud.show_toast("Progres tersimpan" if done else "Gagal menyimpan")
 		"load":
 			if load_game():close_dialog();hud.show_toast("Progres dimuat")
-			else:dialog("Simpanan tidak tersedia","Mulai permainan baru atau simpan progres terlebih dahulu.",[opt("Kembali","close")])
+			else:dialog("Simpanan tidak tersedia",save_load_error if save_load_error!="" else "Simpanan tidak valid atau tidak ditemukan. File asli tidak diubah.",[opt("Kembali","close")])
 		"toggle_mobile":hud.set_mobile(not hud.mobile_mode);close_dialog()
 		"toggle_graphics":low_detail=not low_detail;apply_graphics();close_dialog();hud.show_toast("Grafis "+("hemat" if low_detail else "standar"))
 		"confirm_reset":dialog("Mulai permainan baru?","Buat karakter baru. Simpanan lama tidak ditimpa sampai kamu menyimpan lagi.",[opt("Buat karakter","start"),opt("Batal","close")])
@@ -542,7 +554,7 @@ func existing_save_path()->String:
 	# P1/P2 used the application name as Godot's user-data directory.
 	# Prefer P3, then the current folder, then the two old sibling folders.
 	var base:String=OS.get_user_data_dir().get_base_dir()
-	for path:String in [SAVE_PATH,P2_SAVE,LEGACY_SAVE,base.path_join("Empat Tahun — P2").path_join("empat_tahun_p2.json"),base.path_join("Empat Tahun — P1").path_join("empat_tahun_p1.json")]:
+	for path:String in [SAVE_PATH,P2_SAVE,LEGACY_SAVE,base.path_join("Empat Tahun — P3").path_join("empat_tahun_p3.json"),base.path_join("Empat Tahun — P2").path_join("empat_tahun_p2.json"),base.path_join("Empat Tahun — P1").path_join("empat_tahun_p1.json")]:
 		if FileAccess.file_exists(path):return path
 	return ""
 
