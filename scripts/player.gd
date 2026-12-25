@@ -76,9 +76,9 @@ func _physics_process(delta: float) -> void:
 func _update_camera(delta: float) -> void:
 	if not is_instance_valid(view):
 		return
-	var target := global_position + Vector3(0.0, 1.26, 0.0)
-	var distance:float=minf(cam_distance,3.4) if indoors else cam_distance
-	var pitch:float=minf(camera_pitch,.45) if indoors else camera_pitch
+	var target := global_position + Vector3(.18 if indoors else 0.0, 1.28, 0.0)
+	var distance:float=minf(cam_distance,3.85) if indoors else cam_distance
+	var pitch:float=maxf(camera_pitch,.58) if indoors else camera_pitch
 	var offset := Vector3(0, sin(pitch) * distance, cos(pitch) * distance).rotated(Vector3.UP, camera_yaw)
 	var desired := target + offset
 	var query := PhysicsRayQueryParameters3D.create(target, desired)
@@ -146,6 +146,9 @@ func teleport(at:Vector3) -> void:
 	camera_yaw=0.0
 	visual.rotation.y=0.0
 	_update_camera(1.0)
+
+func set_backpack_visible(value:bool)->void:
+	if is_instance_valid(visual):visual.set_backpack_visible(value)
 
 func set_carrying(active:bool) -> void:
 	holding_book=active
