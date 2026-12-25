@@ -115,6 +115,14 @@ func set_face_variant(value:int)->void:
 func set_mood(value:String)->void:
 	mood=value
 
+func set_backpack_visible(value:bool)->void:
+	if is_instance_valid(model):_set_backpack_nodes(model,value)
+
+func _set_backpack_nodes(node:Node,value:bool)->void:
+	if node is Node3D and str(node.name).begins_with("Backpack") and not node is MeshInstance3D:
+		node.visible=value and bool(current_profile.get("backpack",false))
+	for child in node.get_children():_set_backpack_nodes(child,value)
+
 func update_expression(delta:float)->void:
 	blink_clock+=delta
 	face_update_clock+=delta
@@ -146,10 +154,12 @@ func _pose(id:String,angle:float,delta:float) -> void:
 func animate_walk(delta:float,speed:float) -> void:
 	idle_clock+=delta
 	update_expression(delta)
-	movement_blend=lerpf(movement_blend,clampf(speed/3.2,0,1),minf(1.0,delta*9.0))
-	gait+=delta*(2.5+speed*2.1)
-	var stride:float=sin(gait)*movement_blend
-	_pose("PivotArmL",.28 if carrying else stride*.49,delta)
+	movement_blend=lerpf(movement_blend,clampf(speed/4.75,0,1),minf(1.0,delta*9.0))
+	gait+=speed*delta*3.65
+	var run_blend:float=clampf((speed-3.35)/1.25,0.0,1.0)
+	var stride:float=sin(gait)*movement_blend*(1.0+run_blend*.22)
+	_pose("TorsoPivot",-run_blend*.10,delta)
+	_pose("PivotArmL",.28 if carrying else stride*(.49+run_blend*.13),delta)
 	_pose("PivotArmR",.54 if carrying else -stride*.49,delta)
 	_pose("PivotForearmL",.55 if carrying else -.10+absf(stride)*.19,delta)
 	_pose("PivotForearmR",1.06 if carrying else -.10+absf(stride)*.19,delta)

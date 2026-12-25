@@ -174,10 +174,14 @@ func spawn_resident(id:String,name_text:String,gender:String,color:Color,hair:in
 	var x:float=Neighborhood.MALE_CENTER if gender=="male" else Neighborhood.FEMALE_CENTER
 	var routine:Array
 	if index==0:
-		routine=[schedule(0,Vector3(x-.65,0,1.0),"Di lorong"),schedule(600,Vector3(x,0,-2.5),"Bersiap kuliah"),schedule(900,Vector3(x,0,2.45),"Bersantai"),schedule(1140,Vector3(x+2.6,0,2.45),"Di ruang bersama")]
+		routine=[schedule(0,Vector3(x-.65,0,1.0),"Di lorong"),schedule(600,Vector3(x,0,-2.5),"Bersiap kuliah"),schedule(900,Vector3(x,0,2.45),"Bersantai"),schedule(1140,Vector3(x-1.35,0,1.85),"Di ruang bersama")]
 	else:
-		routine=[schedule(0,Vector3(x+2.15,0,2.65),"Di ruang bersama"),schedule(660,Vector3(x+.2,0,2.45),"Mengambil barang"),schedule(900,Vector3(x,0,-1.8),"Di lorong"),schedule(1140,Vector3(x+2.6,0,2.45),"Bersantai")]
+		routine=[schedule(0,Vector3(x+2.15,0,2.65),"Di ruang bersama"),schedule(660,Vector3(x+.2,0,2.45),"Mengambil barang"),schedule(900,Vector3(x,0,-1.8),"Di lorong"),schedule(1140,Vector3(x+1.55,0,-1.85),"Bersantai")]
 	spawn(id,name_text,"Teman satu gedung",color,routine,gender,gender,hair,Color("#bc8969") if index==0 else Color("#a97252"))
+	for other_id in npcs:
+		if npc_zones.get(other_id,"")==gender:
+			npcs[id].add_collision_exception_with(npcs[other_id])
+			npcs[other_id].add_collision_exception_with(npcs[id])
 
 func opt(label:String,id:String,disabled:bool=false)->Dictionary:
 	return {"text":label,"id":id,"disabled":disabled}
@@ -222,7 +226,7 @@ func _unhandled_key_input(event:InputEvent)->void:
 				if not pause_active():handle_action("agenda")
 			KEY_ESCAPE:
 				if creator.is_open():creator.close();title_screen()
-				elif hud.is_open():close_dialog()
+				elif hud.is_open() and hud.dialog_dismissible:close_dialog()
 				else:handle_action("menu")
 			KEY_R:
 				if not pause_active():handle_action("relations")
@@ -266,6 +270,7 @@ func set_zone(id:String,at:Vector3)->void:
 		npcs[nid].set_active(npc_zones[nid]==id)
 		if npcs[nid].visible:npcs[nid].update_schedule(minute,true)
 	player.indoors=id in ["male","female"]
+	player.set_backpack_visible(not player.indoors)
 	player.teleport(at)
 	nearby=""
 	if is_instance_valid(hud):hud.set_prompt("")
@@ -310,10 +315,10 @@ func target_label(id:String)->String:
 	if id.begins_with("decor_"):return "Atur dekorasi kamar"
 	return ""
 
-func dialog(title_text:String,body:String,choices:Array)->void:
+func dialog(title_text:String,body:String,choices:Array,dismissible:bool=true)->void:
 	player.locked=true
 	player.reset_touch()
-	hud.show_dialog(title_text,body,choices)
+	hud.show_dialog(title_text,body,choices,dismissible)
 
 func close_dialog()->void:
 	quiz_active=false
@@ -326,7 +331,7 @@ func title_screen()->void:
 	game_started=false
 	var choices:Array=[opt("Buat karakter & mulai","start")]
 	if has_save():choices.append(opt("Lanjutkan permainan","load"))
-	dialog("EMPAT TAHUN","HARI 1 · H-7 Orientasi Mahasiswa Baru\n\nSebuah perjalanan baru dimulai di Buitenzorg. Buat karakter, temui Ibu Chaca, dan kenali penghuni Kos Bone.",choices)
+	dialog("EMPAT TAHUN","HARI 1 · H-7 Orientasi Mahasiswa Baru\n\nSebuah perjalanan baru dimulai di Buitenzorg. Buat karakter, temui Ibu Chaca, dan kenali penghuni Kos Bone.",choices,false)
 
 func accept_character(value:Dictionary)->void:
 	backup_existing_save()
@@ -532,7 +537,7 @@ func handle_action(id:String)->void:
 				for n in npcs.values():n.update_schedule(minute,true)
 				set_zone(assigned(),neighborhood.bed_at(assigned()))
 				save_game()
-				dialog("Hari %d · Pagi" % day,"Hari baru di Kos Bone. Tutorial yang belum selesai tetap tercatat. Kunjungi Institut Buitenzorg untuk latihan PKU dan kenalan dengan dosen. Anggaran baru masuk setiap tujuh hari.",[opt("Mulai hari","close")])
+				dialog("Hari %d · Pagi" % day,"Hari baru di Kos Bone. Tutorial yang belum selesai tetap tercatat. Kunjungi Institut Buitenzorg untuk latihan PKU dan kenalan dengan dosen. Anggaran baru masuk setiap tujuh hari.",[opt("Mulai hari","close")],false)
 			else:close_dialog()
 		"menu":dialog("Menu","Permainan dijeda. Progres tersimpan otomatis saat tidur, aplikasi dijeda, atau ditutup. Gunakan Simpan progres untuk membuat simpanan manual.",[opt("Lanjut","close"),opt("Simpan progres","save"),opt("Muat simpanan","load",not has_save()),opt("Kontrol PC / HP","toggle_mobile"),opt("Grafis: "+("Hemat" if low_detail else "Standar"),"toggle_graphics"),opt("Mulai baru","confirm_reset")])
 		"save":
