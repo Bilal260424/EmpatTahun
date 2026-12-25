@@ -257,6 +257,7 @@ func set_zone(id:String,at:Vector3)->void:
 		npcs[nid].set_active(npc_zones[nid]==id)
 		if npcs[nid].visible:npcs[nid].update_schedule(minute,true)
 	player.indoors=id in ["male","female"]
+	player.set_backpack_visible(not player.indoors)
 	player.teleport(at)
 	nearby=""
 	if is_instance_valid(hud):hud.set_prompt("")
