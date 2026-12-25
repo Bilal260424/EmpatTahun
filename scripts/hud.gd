@@ -29,6 +29,7 @@ const BODY:Font=preload("res://assets/fonts/BodySans.ttf")
 const HEADING:Font=preload("res://assets/fonts/SignSans.ttf")
 var mobile_mode: bool = false
 var dialog_dismissible:bool=true
+var action_touch_index:int=-1
 
 func _ready() -> void:
 	root = Control.new()
@@ -163,6 +164,18 @@ func _ready() -> void:
 	contents.add_child(dialog_buttons)
 	overlay.hide()
 	set_mobile(OS.has_feature("mobile") or DisplayServer.is_touchscreen_available())
+
+func _input(event:InputEvent)->void:
+	if not mobile_mode:return
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			if action_button.get_global_rect().has_point(event.position):
+				action_touch_index=event.index
+				action.emit("interact")
+				get_viewport().set_input_as_handled()
+		elif event.index==action_touch_index:
+			action_touch_index=-1
+			get_viewport().set_input_as_handled()
 
 func _process(delta: float) -> void:
 	if toast_timeout > 0.0:
