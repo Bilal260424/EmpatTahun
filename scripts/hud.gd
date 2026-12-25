@@ -28,6 +28,7 @@ var toast_timeout: float = 0.0
 const BODY:Font=preload("res://assets/fonts/BodySans.ttf")
 const HEADING:Font=preload("res://assets/fonts/SignSans.ttf")
 var mobile_mode: bool = false
+var dialog_dismissible:bool=true
 
 func _ready() -> void:
 	root = Control.new()
@@ -264,7 +265,8 @@ func set_prompt(value: String) -> void:
 	prompt.text = value if value != "" else "Dekati orang atau objek untuk berinteraksi"
 	action_button.disabled = value == ""
 
-func show_dialog(title_text: String, body_text: String, choices: Array) -> void:
+func show_dialog(title_text: String, body_text: String, choices: Array, dismissible:bool=true) -> void:
+	dialog_dismissible=dismissible
 	var previous_scroll:int=dialog_scroll.scroll_vertical if overlay.visible and dialog_title.text==title_text else 0
 	dialog_title.text = title_text
 	dialog_text.text = body_text
