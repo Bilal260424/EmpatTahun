@@ -406,7 +406,7 @@ func interact(id:String)->void:
 			else:dialog("Ibu Chaca",personal_line(id),[opt("Ngobrol · 10 menit","social_chaca"),opt("Terima kasih, Bu","close")])
 		"ratna":
 			var welcome:String="Mau makan apa? Pilih nasi dan lauk sendiri." if visits==0 else "Eh, "+str(profile["name"])+"! Mampir lagi, ya."
-			var emergency:bool=stage==3 and cash<12000
+			var emergency:bool=stage==3 and cash<2000
 			if minute<420 or minute>=1230:
 				var closed_choices:Array=[opt("Baik, Bu","close")]
 				if emergency:closed_choices.insert(0,opt("Terima bantuan makan darurat","emergency_meal"))
@@ -491,7 +491,7 @@ func handle_action(id:String)->void:
 		"rest":
 			energy=mini(100,energy+6);advance_time(15);close_dialog();hud.show_toast("Istirahat · Energi +6")
 		"emergency_meal":
-			if stage==3 and cash<12000:
+			if stage==3 and cash<2000:
 				stage=4;food=maxf(food,65);water=maxf(water,55);visits+=1
 				close_dialog();refresh();hud.show_toast("Bantuan makan dari Bu Ratna · Tutorial makan selesai")
 			else:close_dialog()
@@ -508,13 +508,15 @@ func handle_action(id:String)->void:
 				if work_round>=3:finish_work()
 				else:next_order()
 		"sleep":
-			if stage>=4 and zone==assigned():
-				day+=1;minute=420;energy=100;food=maxf(15,food-20);water=maxf(15,water-25);stage=5;clock_accum=0
+			if stage>=1 and zone==assigned():
+				day+=1;minute=420;energy=100;food=maxf(15,food-20);water=maxf(15,water-25)
+				if stage>=4:stage=5
+				clock_accum=0
 				if posmod(day-1,7)==0:cash+=weekly_allowance
 				for n in npcs.values():n.update_schedule(minute,true)
 				set_zone(assigned(),neighborhood.bed_at(assigned()))
 				save_game()
-				dialog("Hari %d · Pagi" % day,"Hari baru di Kos Bone. Kunjungi Institut Buitenzorg untuk latihan PKU dan kenalan dengan dosen. Anggaran baru masuk setiap tujuh hari.",[opt("Mulai hari","close")])
+				dialog("Hari %d · Pagi" % day,"Hari baru di Kos Bone. Tutorial yang belum selesai tetap tercatat. Kunjungi Institut Buitenzorg untuk latihan PKU dan kenalan dengan dosen. Anggaran baru masuk setiap tujuh hari.",[opt("Mulai hari","close")])
 			else:close_dialog()
 		"menu":dialog("Menu","Permainan dijeda. Simpan progres sebelum keluar.",[opt("Lanjut","close"),opt("Simpan progres","save"),opt("Muat simpanan","load",not has_save()),opt("Kontrol PC / HP","toggle_mobile"),opt("Grafis: "+("Hemat" if low_detail else "Standar"),"toggle_graphics"),opt("Mulai baru","confirm_reset")])
 		"save":
@@ -988,7 +990,12 @@ func self_test()->void:
 	ok=expect(player.stick.length()>.1 and hud.joystick_hint.visible,"synthetic mobile touch movement") and ok
 	touch.pressed=false;player._unhandled_input(touch)
 	ok=expect(player.stick==Vector2.ZERO,"touch release clears input") and ok
-	# Critical recovery: tutorial remains mandatory, but a closed warteg and zero cash cannot softlock stage 3.
+	# Critical recovery: sleep advances the day without skipping tutorial stages.
+	for tutorial_stage in [1,2,3]:
+		new_game();stage=tutorial_stage;minute=1439;try_enter(assigned());handle_action("sleep")
+		ok=expect(day==2 and stage==tutorial_stage and minute==420,"sleep preserves unfinished tutorial stage %d" % tutorial_stage) and ok
+		close_dialog()
+	# Emergency meal is only offered below the minimum meal price; it advances stage 3 once.
 	new_game();stage=3;minute=1439;cash=0;food=10;water=8
 	handle_action("emergency_meal")
 	ok=expect(stage==4 and cash==0 and food>=65 and water>=55 and visits==1,"stage-three emergency meal recovers a zero-cash player after warteg closing") and ok
