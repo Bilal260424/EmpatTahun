@@ -1,5 +1,7 @@
 extends Node3D
 
+const SAVE_MANAGER=preload("res://scripts/save_manager.gd")
+
 const SAVE_PATH:="user://empat_tahun_p3.json"
 const P2_SAVE:="user://empat_tahun_p2.json"
 const LEGACY_SAVE:="user://empat_tahun_p1.json"
@@ -582,56 +584,7 @@ func save_game(path:String=SAVE_PATH)->bool:
 	if testing and path==SAVE_PATH:path="user://p3_self_test.json"
 	var p:=player.global_position
 	var data:Dictionary={"version":4,"relations":relations,"wardrobe":wardrobe,"weekly_allowance":weekly_allowance,"academic_points":academic_points,"academic_count":academic_count,"academic_day":academic_day,"last_quiz_score":last_quiz_score,"low_detail":low_detail,"food":food,"water":water,"inventory":inventory,"decorations":decorations,"profile":profile,"zone":zone,"roommate_memory":roommate_memory,"carrying":carrying,"day":day,"minute":minute,"cash":cash,"energy":energy,"stage":stage,"visits":visits,"friend_count":friend_count,"study_count":study_count,"work_day":work_day,"position":[p.x,p.y,p.z],"camera_yaw":player.camera_yaw}
-	var temporary:String=path+".tmp"
-	var file:=FileAccess.open(temporary,FileAccess.WRITE)
-	if file==null:return false
-	file.store_string(JSON.stringify(data));file.flush();file.close()
-	var parsed:Variant=JSON.parse_string(FileAccess.get_file_as_string(temporary))
-	if not parsed is Dictionary or not validate_save_data(parsed):DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary));return false
-	if FileAccess.file_exists(path):
-		var source:String=ProjectSettings.globalize_path(path)
-		var backup:String=ProjectSettings.globalize_path(path+".bak")
-		if DirAccess.copy_absolute(source,backup)!=OK:DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary));return false
-	if FileAccess.file_exists(path):DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	var result:int=DirAccess.rename_absolute(ProjectSettings.globalize_path(temporary),ProjectSettings.globalize_path(path))
-	if result!=OK:
-		if FileAccess.file_exists(path+".bak"):
-			DirAccess.copy_absolute(ProjectSettings.globalize_path(path+".bak"),ProjectSettings.globalize_path(path))
-		return false
-	return true
-
-func validate_save_data(data:Dictionary)->bool:
-	var version:Variant=data.get("version",null)
-	if not version is int or int(version) not in [2,3,4]:return false
-	for key in ["profile","relations","wardrobe","inventory","decorations","roommate_memory"]:
-		if data.has(key) and not data[key] is Dictionary:return false
-	for key in ["day","minute","cash","energy","stage","visits","friend_count","study_count","work_day","weekly_allowance","academic_points","academic_count","academic_day","last_quiz_score"]:
-		if data.has(key) and not (data[key] is int or data[key] is float):return false
-	for key in ["food","water","camera_yaw"]:
-		if data.has(key) and not (data[key] is int or data[key] is float):return false
-	for key in ["low_detail","carrying"]:
-		if data.has(key) and not data[key] is bool:return false
-	if data.has("zone") and not data["zone"] is String:return false
-	if data.has("position"):
-		if not data["position"] is Array or data["position"].size()!=3:return false
-		for coordinate in data["position"]:
-			if not (coordinate is int or coordinate is float):return false
-	var profile_data:Dictionary=data.get("profile",{})
-	for key in ["name","gender","outfit","budget"]:
-		if profile_data.has(key) and not profile_data[key] is String:return false
-	for key in ["skin","hair","hair_color","shirt"]:
-		if profile_data.has(key) and not (profile_data[key] is int or profile_data[key] is float):return false
-	for key in ["inventory","wardrobe","decorations","roommate_memory","relations"]:
-		var values:Dictionary=data.get(key,{})
-		for value in values.values():
-			if key=="inventory" and not (value is int or value is float):return false
-			if key in ["wardrobe","decorations"] and not value is bool:return false
-			if key=="roommate_memory" and not (value is int or value is float):return false
-			if key=="relations":
-				if not value is Dictionary:return false
-				for field in ["score","day","gain","talks"]:
-					if value.has(field) and not (value[field] is int or value[field] is float):return false
-	return true
+	return SAVE_MANAGER.write_atomic(path,data)
 
 func load_game(path:String=SAVE_PATH)->bool:
 	save_load_error=""
@@ -644,64 +597,11 @@ func load_game(path:String=SAVE_PATH)->bool:
 		candidates.append(base.path_join("Empat Tahun — P2").path_join("empat_tahun_p2.json"))
 		candidates.append(base.path_join("Empat Tahun — P1").path_join("empat_tahun_p1.json"))
 	else:candidates=[path,path+".bak"]
-	var data:Dictionary={}
-	var loaded_path:String=""
-	for candidate in candidates:
-		if not FileAccess.file_exists(candidate):continue
-		var parsed:Variant=JSON.parse_string(FileAccess.get_file_as_string(candidate))
-		if not parsed is Dictionary:continue
-		var candidate_data:Dictionary=parsed
-		if int(candidate_data.get("version",0))>4:
-			save_load_error="Simpanan dibuat oleh versi game yang lebih baru. File asli tidak diubah."
-			continue
-		if not validate_save_data(candidate_data):continue
-		data=candidate_data;loaded_path=candidate;break
-	if loaded_path=="":return false
-	profile=normalize_profile(data.get("profile",{}))
-	relations.clear()
-	var stored_rel:Dictionary=data.get("relations",{})
-	for key in CastDesign.PEOPLE:
-		if stored_rel.get(key,null) is Dictionary:
-			var r:Dictionary=stored_rel[key]
-			relations[key]={"score":clampi(int(r.get("score",0)),0,100),"day":maxi(0,int(r.get("day",0))),"gain":clampi(int(r.get("gain",0)),0,12),"talks":maxi(0,int(r.get("talks",0)))}
-	wardrobe={"tee":true}
-	var stored_wardrobe:Dictionary=data.get("wardrobe",{})
-	for key in StudentLife.CLOTHES:
-		if bool(stored_wardrobe.get(key,false)):wardrobe[key]=true
-	if not bool(wardrobe.get(profile["outfit"],false)):profile["outfit"]="tee"
-	weekly_allowance=int(StudentLife.BUDGETS[profile["budget"]]["weekly"])
-	academic_points=maxi(0,int(data.get("academic_points",0)));academic_count=maxi(0,int(data.get("academic_count",0)));academic_day=maxi(0,int(data.get("academic_day",0)));last_quiz_score=clampi(int(data.get("last_quiz_score",-1)),-1,100);quiz_active=false
-	player.apply_profile(profile)
-	low_detail=bool(data.get("low_detail",OS.has_feature("mobile")));apply_graphics()
-	food=clampf(float(data.get("food",75)),0,100)
-	water=clampf(float(data.get("water",75)),0,100)
-	inventory.clear();decorations.clear()
-	var stored:Dictionary=data.get("inventory",{})
-	for key in StudentEconomy.GOODS:
-		if stored.has(key):inventory[key]=clampi(int(stored[key]),0,999)
-	var stored_decor:Dictionary=data.get("decorations",{})
-	for key in StudentEconomy.DECOR:
-		if bool(stored_decor.get(key,false)) and int(inventory.get(key,0))>0:decorations[key]=true
-	neighborhood.apply_decor(assigned(),decorations)
-	day=maxi(1,int(data.get("day",1)));minute=clampi(int(data.get("minute",480)),0,1439);cash=maxi(0,int(data.get("cash",350000)));energy=clampi(int(data.get("energy",80)),0,100);stage=clampi(int(data.get("stage",0)),0,5)
-	visits=maxi(0,int(data.get("visits",0)));friend_count=maxi(0,int(data.get("friend_count",0)));work_day=maxi(0,int(data.get("work_day",0)));study_count=maxi(0,int(data.get("study_count",0)))
-	roommate_memory=data.get("roommate_memory",{})
-	carrying=bool(data.get("carrying",false)) and stage==1
-	player.set_carrying(carrying)
-	neighborhood.show_placed_book(assigned(),stage>=2)
-	neighborhood.show_source_book(assigned(),stage<2 and not carrying)
-	var saved_zone:String=str(data.get("zone","outside"))
-	if saved_zone not in [assigned(),"outside","campus"]:saved_zone="outside"
-	var pos:Array=data.get("position",[])
-	var at:Vector3=neighborhood.spawn_at(saved_zone)
-	if pos.size()==3 and int(data.get("version",0))>=4:
-		var candidate:=Vector3(float(pos[0]),maxf(float(pos[1]),.12),float(pos[2]))
-		if (saved_zone=="outside" and absf(candidate.x)<23 and absf(candidate.z)<37) or (saved_zone==assigned() and absf(candidate.x-neighborhood.spawn_at(saved_zone).x)<5.4 and absf(candidate.z)<4.85) or (saved_zone=="campus" and absf(candidate.x-Neighborhood.CAMPUS_CENTER)<11.5 and absf(candidate.z)<13):at=candidate
-	set_zone(saved_zone,at)
-	player.camera_yaw=float(data.get("camera_yaw",0));clock_accum=0
-	for n in npcs.values():n.update_schedule(minute,true)
-	refresh();game_started=true;return true
-
+	var result:Dictionary=SAVE_MANAGER.read_first_valid(candidates)
+	if not bool(result.get("ok",false)):
+		save_load_error=str(result.get("error","Simpanan tidak valid atau tidak ditemukan."))
+		return false
+	var data:Dictionary=result["data"]
 func open_cart(store:String)->void:
 	cart_store=store
 	cart_seller={"meal":"ratna","madura":"alim","electronics":"bimo","indoapril":"rina","alfamada":"galih"}.get(store,"")
