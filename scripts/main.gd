@@ -554,7 +554,7 @@ func existing_save_path()->String:
 	# P1/P2 used the application name as Godot's user-data directory.
 	# Prefer P3, then the current folder, then the two old sibling folders.
 	var base:String=OS.get_user_data_dir().get_base_dir()
-	for path:String in [SAVE_PATH,P2_SAVE,LEGACY_SAVE,base.path_join("Empat Tahun — P3").path_join("empat_tahun_p3.json"),base.path_join("Empat Tahun — P2").path_join("empat_tahun_p2.json"),base.path_join("Empat Tahun — P1").path_join("empat_tahun_p1.json")]:
+	for path:String in [SAVE_PATH,base.path_join("Empat Tahun — P3").path_join("empat_tahun_p3.json"),P2_SAVE,LEGACY_SAVE,base.path_join("Empat Tahun — P2").path_join("empat_tahun_p2.json"),base.path_join("Empat Tahun — P1").path_join("empat_tahun_p1.json")]:
 		if FileAccess.file_exists(path):return path
 	return ""
 
@@ -616,12 +616,21 @@ func validate_save_data(data:Dictionary)->bool:
 		if not data["position"] is Array or data["position"].size()!=3:return false
 		for coordinate in data["position"]:
 			if not (coordinate is int or coordinate is float):return false
+	var profile_data:Dictionary=data.get("profile",{})
+	for key in ["name","gender","outfit","budget"]:
+		if profile_data.has(key) and not profile_data[key] is String:return false
+	for key in ["skin","hair","hair_color","shirt"]:
+		if profile_data.has(key) and not (profile_data[key] is int or profile_data[key] is float):return false
 	for key in ["inventory","wardrobe","decorations","roommate_memory","relations"]:
 		var values:Dictionary=data.get(key,{})
 		for value in values.values():
 			if key=="inventory" and not (value is int or value is float):return false
 			if key in ["wardrobe","decorations"] and not value is bool:return false
-			if key in ["roommate_memory","relations"] and not value is Dictionary:return false
+			if key=="roommate_memory" and not (value is int or value is float):return false
+			if key=="relations":
+				if not value is Dictionary:return false
+				for field in ["score","day","gain","talks"]:
+					if value.has(field) and not (value[field] is int or value[field] is float):return false
 	return true
 
 func load_game(path:String=SAVE_PATH)->bool:
@@ -1014,6 +1023,13 @@ func self_test()->void:
 	ok=expect(not is_equal_approx(tv.position.z,oldz),"motorbike traffic advances down lane") and ok
 	var temp:="user://p3_self_test.json"
 	ok=expect(save_game(temp),"save core tutorial state") and ok
+	var before_corrupt_name:String=str(profile["name"])
+	var corrupt_path:="user://p3_corrupt_test.json"
+	var corrupt_file:=FileAccess.open(corrupt_path,FileAccess.WRITE)
+	corrupt_file.store_string(JSON.stringify({"version":4,"profile":{"name":"Rusak"},"inventory":null}))
+	corrupt_file.close()
+	ok=expect(not load_game(corrupt_path) and str(profile["name"])==before_corrupt_name,"invalid save is rejected before mutating active player state") and ok
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(corrupt_path))
 	profile=DEFAULT_PROFILE.duplicate(true);cash=1;roommate_memory.clear()
 	ok=expect(load_game(temp) and cash==373000 and profile["name"]=="Bilal" and profile["hair"]==1 and roommate_memory.has("dika"),"load restores appearance, dorm path and memory") and ok
 	creator.open(DEFAULT_PROFILE);creator.gender_opt.select(1);creator.hair_opt.select(2);creator.field.text="Sari";creator.update_preview()
