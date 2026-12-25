@@ -85,7 +85,7 @@ func update(delta:float,day:int,minute:int,at:Vector3,outdoors:bool,low_detail:b
 	sky_material.sky_horizon_color=horizon
 	sky_material.ground_horizon_color=horizon.darkened(.16)
 	sunlight.light_color=Color("#fff1d3").lerp(Color("#e9a470"),warm*.45).lerp(Color("#d4e2e7"),cloud_haze*.45)
-	sunlight.light_energy=lerpf(.20,1.30,light_fraction)*(1.0-cloud_haze*.5)
+	sunlight.light_energy=lerpf(.20,1.12,light_fraction)*(1.0-cloud_haze*.5)
 	env.ambient_light_color=Color("#aab8c2").lerp(Color("#eee1cb"),light_fraction)
-	env.ambient_light_energy=lerpf(.33,.72,light_fraction)*(1.0-cloud_haze*.15)
+	env.ambient_light_energy=lerpf(.33,.64,light_fraction)*(1.0-cloud_haze*.15)
 	sunlight.rotation_degrees=Vector3(-18-light_fraction*36,-32+float(minute-720)*.035,0)
