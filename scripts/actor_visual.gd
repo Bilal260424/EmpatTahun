@@ -7,12 +7,18 @@ var gait:float=0.0
 var movement_blend:float=0.0
 var idle_clock:float=0.0
 var current_profile:Dictionary={}
+var face:Dictionary={}
+var face_rest:Dictionary={}
+var face_variant:int=0
+var mood:String="neutral"
+var blink_clock:float=0.0
+var face_update_clock:float=0.0
 const SKINS:Array[Color]=[Color("#ecc0a1"),Color("#c68b65"),Color("#a46b4d"),Color("#805239")]
 const SHIRTS:Array[Color]=[Color("#365f62"),Color("#bb7461"),Color("#747b54"),Color("#d0bf9e"),Color("#53516f")]
 const HAIRS:Array[Color]=[Color("#282322"),Color("#49312b"),Color("#645046")]
 
-func setup(shirt:Color,pants:Color,skin:Color,hair:Color,backpack:bool=false,gender:String="male",style:int=0) -> void:
-	current_profile={"gender":gender,"shirt_color":shirt,"pants_color":pants,"skin_color":skin,"hair_color":hair,"style":style,"backpack":backpack}
+func setup(shirt:Color,pants:Color,skin:Color,hair:Color,backpack:bool=false,gender:String="male",style:int=0,variant:int=0) -> void:
+	current_profile={"gender":gender,"shirt_color":shirt,"pants_color":pants,"skin_color":skin,"hair_color":hair,"style":style,"backpack":backpack,"variant":variant}
 	_construct(current_profile)
 
 func apply_profile(profile:Dictionary,backpack:bool=true) -> void:
@@ -25,7 +31,7 @@ func _construct(profile:Dictionary) -> void:
 	if is_instance_valid(model):
 		remove_child(model)
 		model.queue_free()
-	pivots.clear()
+	pivots.clear();face.clear();face_rest.clear()
 	var gender:String=str(profile.get("gender","male"))
 	var packed:PackedScene=load("res://assets/characters/female.glb" if gender=="female" else "res://assets/characters/male.glb") as PackedScene
 	if packed==null: return
@@ -34,6 +40,7 @@ func _construct(profile:Dictionary) -> void:
 	model.scale=Vector3.ONE*0.96
 	var cache:Dictionary={}
 	_style_node(model,profile,cache)
+	set_face_variant(int(profile.get("variant",0)))
 
 func _style_node(n:Node,profile:Dictionary,cache:Dictionary) -> void:
 	var nn:String=str(n.name)
@@ -46,6 +53,10 @@ func _style_node(n:Node,profile:Dictionary,cache:Dictionary) -> void:
 		if nn.begins_with("HairLong"): n.visible=int(profile["style"])==2
 		if nn.begins_with("Backpack") and not n is MeshInstance3D: n.visible=bool(profile["backpack"])
 	if n is MeshInstance3D and n.mesh:
+		for part in ["HeadSkin","EyeL","EyeR","IrisL","IrisR","BrowL","BrowR","NoseBridge","NoseTip","Mouth","EarL","EarR"]:
+			if nn.begins_with(part):
+				face[part]=n
+				face_rest[part]={"position":n.position,"scale":n.scale,"rotation":n.rotation}
 		for i in n.mesh.get_surface_count():
 			var base:Material=n.mesh.surface_get_material(i)
 			if base is StandardMaterial3D:
@@ -65,6 +76,52 @@ func _style_node(n:Node,profile:Dictionary,cache:Dictionary) -> void:
 					n.set_surface_override_material(i,cache[category])
 	for child in n.get_children(): _style_node(child,profile,cache)
 
+func set_face_variant(value:int)->void:
+	face_variant=posmod(value,10)
+	# Original modular head variants. All reusable meshes; no extra GLBs.
+	var face_width:float=[1.0,.92,1.10,.96,1.04,1.13,.89,1.07,.94,1.02][face_variant]
+	var eye_width:float=[1.0,1.15,.86,1.05,.91,1.10,.92,1.03,1.08,.98][face_variant]
+	var nose_size:float=[1.0,.85,1.20,.96,1.08,1.12,.88,1.18,.93,1.06][face_variant]
+	if pivots.has("HeadPivot"):
+		pivots["HeadPivot"].scale=Vector3(face_width,1.0+(face_variant%3-1)*.035,1.0)
+	for key in face:
+		var n:Node3D=face[key]
+		var rest:Dictionary=face_rest[key]
+		n.position=rest["position"]
+		n.scale=rest["scale"]
+		if key.begins_with("Eye") or key.begins_with("Iris"):
+			n.scale.x*=eye_width
+			n.position.x*=.96+float(face_variant%4)*.03
+		if key.begins_with("Nose"):n.scale*=Vector3(nose_size,1.0,nose_size)
+		if key.begins_with("Ear"):n.scale*=1.0+float(face_variant%3-1)*.09
+		face_rest[key]={"position":n.position,"scale":n.scale,"rotation":n.rotation}
+
+func set_mood(value:String)->void:
+	mood=value
+
+func update_expression(delta:float)->void:
+	blink_clock+=delta
+	face_update_clock+=delta
+	if face_update_clock<.08:return
+	face_update_clock=0.0
+	var blink:bool=fmod(blink_clock+float(face_variant)*.37,3.4)<.13
+	var worried:bool=mood in ["hungry","thirsty"]
+	var tired:bool=mood=="tired"
+	for key in face:
+		var n:Node3D=face[key]
+		var rest:Dictionary=face_rest[key]
+		var base:Vector3=rest["scale"]
+		if key.begins_with("Eye") or key.begins_with("Iris"):
+			n.scale.y=base.y*(.08 if blink else (.54 if tired else (.84 if worried else 1.0)))
+		elif key.begins_with("Brow"):
+			var side:float=-1.0 if key.ends_with("L") else 1.0
+			n.rotation.z=float(rest["rotation"].z)+side*(.24 if worried else (-.06 if mood=="happy" else 0.0))
+			n.position.y=float(rest["position"].y)+.006 if worried else float(rest["position"].y)
+		elif key=="Mouth":
+			n.scale.x=base.x*(1.25 if mood=="happy" else (.72 if worried else 1.0))
+			n.scale.y=base.y*(1.6 if mood=="thirsty" else (.72 if tired else 1.0))
+			n.position.y=float(rest["position"].y)+(.009 if mood=="happy" else (-.005 if worried else 0.0))
+
 func _pose(id:String,angle:float,delta:float) -> void:
 	if pivots.has(id):
 		var pivot:Node3D=pivots[id]
@@ -72,6 +129,7 @@ func _pose(id:String,angle:float,delta:float) -> void:
 
 func animate_walk(delta:float,speed:float) -> void:
 	idle_clock+=delta
+	update_expression(delta)
 	movement_blend=lerpf(movement_blend,clampf(speed/3.2,0,1),minf(1.0,delta*9.0))
 	gait+=delta*(2.5+speed*2.1)
 	var stride:float=sin(gait)*movement_blend

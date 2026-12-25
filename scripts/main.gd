@@ -1,6 +1,7 @@
 extends Node3D
 
-const SAVE_PATH:="user://empat_tahun_p1.json"
+const SAVE_PATH:="user://empat_tahun_p2.json"
+const LEGACY_SAVE:="user://empat_tahun_p1.json"
 const MENU_ITEMS:Array[String]=["Nasi ayam","Nasi telur","Nasi sayur"]
 const DEFAULT_PROFILE:Dictionary={"name":"Mahasiswa","gender":"male","skin":1,"hair":0,"hair_color":0,"shirt":0}
 var neighborhood:Neighborhood
@@ -19,6 +20,12 @@ var day:int=1
 var minute:int=480
 var cash:int=350000
 var energy:int=80
+var food:float=75.0
+var water:float=75.0
+var inventory:Dictionary={}
+var decorations:Dictionary={}
+var cart:Dictionary={}
+var cart_store:String=""
 var stage:int=0
 var visits:int=0
 var friend_count:int=0
@@ -30,12 +37,14 @@ var work_round:int=0
 var work_correct:int=0
 var order_idx:int=0
 var testing:bool=false
+var low_detail:bool=OS.has_feature("mobile")
 
 func _ready() -> void:
 	lighting()
 	neighborhood=Neighborhood.new()
 	add_child(neighborhood)
 	neighborhood.build()
+	apply_graphics()
 	player=StudentPlayer.new()
 	player.position=neighborhood.spawn_at("outside")
 	add_child(player)
@@ -108,6 +117,11 @@ func spawn_npcs() -> void:
 		schedule(1020,Vector3(-3.04,0,5.8),"Pulang")
 	],"outside","female",2,Color("#cb9677"))
 	# Residents stay in their designated building; both buildings are populated.
+	spawn("bimo","Mas Bimo","Penjaga elektronik",Color("#697a91"),[
+		schedule(0,Vector3(3.58,0,-18.4),"Menjaga toko"),
+		schedule(660,Vector3(3.58,0,-17.9),"Menata barang"),
+		schedule(960,Vector3(3.58,0,-18.4),"Melayani")
+	],"outside","male",2,Color("#d19b73"))
 	spawn_resident("dika","Dika","male",Color("#7c8863"),0,0)
 	spawn_resident("reza","Reza","male",Color("#616f8d"),1,1)
 	spawn_resident("nisa","Nisa","female",Color("#a67e83"),2,0)
@@ -144,7 +158,10 @@ func _process(delta:float)->void:
 	else:hud.set_prompt("")
 	for id in npcs:
 		var n:LocalNPC=npcs[id]
-		n.label.visible=n.visible and n.global_position.distance_to(player.global_position)<4.4 and not creator.is_open()
+		n.nameplate.visible=n.visible and n.global_position.distance_to(player.global_position)<4.4 and not creator.is_open()
+		if n.nameplate.visible:n.nameplate.look_at(player.view.global_position,Vector3.UP,true)
+		n.player_at=player.global_position
+		n.frozen=pause_active()
 	var daylight:float=clampf(sin((float(minute)-360.0)/780.0*PI),0.0,1.0)
 	sun.light_energy=lerpf(.22,1.22,daylight)
 	environment.ambient_light_energy=lerpf(.37,.66,daylight)
@@ -166,6 +183,11 @@ func _unhandled_key_input(event:InputEvent)->void:
 func advance_time(amount:int)->void:
 	var prev:int=minute
 	minute=mini(1439,minute+maxi(amount,0))
+	var elapsed:int=minute-prev
+	food=maxf(0,food-float(elapsed)*.085)
+	water=maxf(0,water-float(elapsed)*.12)
+	if (food<15 or water<15) and prev/30!=minute/30:
+		energy=maxi(0,energy-2)
 	if prev/15!=minute/15 or amount>=15:
 		for n in npcs.values():n.update_schedule(minute,amount>45)
 	refresh()
@@ -184,13 +206,18 @@ func quest_text()->String:
 		_:return "Prolog selesai. Jelajahi kawasan Kos Bone."
 
 func refresh()->void:
-	if is_instance_valid(hud):hud.update_values(day,minute,cash,energy,quest_text())
+	if is_instance_valid(hud):hud.update_values(day,minute,cash,energy,roundi(food),roundi(water),quest_text())
+	if is_instance_valid(player) and is_instance_valid(player.visual):
+		player.need_speed=0.72 if minf(food,water)<15 or energy<15 else 1.0
+		player.visual.set_mood("thirsty" if water<25 else ("hungry" if food<25 else ("tired" if energy<25 else ("happy" if food>85 and water>65 else "neutral"))))
 
 func set_zone(id:String,at:Vector3)->void:
 	zone=id
 	neighborhood.set_zone(id)
 	for nid in npcs:
 		npcs[nid].visible=npc_zones[nid]==id
+		if npcs[nid].visible:npcs[nid].update_schedule(minute,true)
+	player.indoors=id!="outside"
 	player.teleport(at)
 	nearby=""
 	if is_instance_valid(hud):hud.set_prompt("")
@@ -217,6 +244,7 @@ func target_label(id:String)->String:
 	if id.begins_with("desk_"):return "Letakkan buku di meja" if carrying else "Belajar di meja"
 	if id.begins_with("lounge_"):return "Bersantai di ruang bersama"
 	if id=="kiosk":return "Lihat jajanan kios"
+	if id.begins_with("decor_"):return "Atur dekorasi kamar"
 	return ""
 
 func dialog(title_text:String,body:String,choices:Array)->void:
@@ -232,7 +260,7 @@ func close_dialog()->void:
 
 func title_screen()->void:
 	var choices:Array=[opt("Buat karakter & mulai","start")]
-	if FileAccess.file_exists(SAVE_PATH):choices.append(opt("Lanjutkan permainan","load"))
+	if FileAccess.file_exists(SAVE_PATH) or FileAccess.file_exists(LEGACY_SAVE):choices.append(opt("Lanjutkan permainan","load"))
 	dialog("EMPAT TAHUN","HARI 1 · H-7 Orientasi Mahasiswa Baru\n\nSebuah perjalanan baru dimulai di Buitenzorg. Buat karakter, temui Ibu Chaca, dan kenali penghuni Kos Bone.",choices)
 
 func accept_character(value:Dictionary)->void:
@@ -282,6 +310,8 @@ func interact(id:String)->void:
 			hud.show_toast("Buku sudah ditaruh. Buka agenda [M].")
 		else:dialog("Meja belajar","Panduan orientasi dan catatan awal semester. Kamu bisa mulai membiasakan diri belajar.",[opt("Baca panduan · 25 menit","study"),opt("Nanti","close")])
 		return
+	if id.begins_with("decor_"):
+		show_decor();return
 	if id.begins_with("lounge_"):
 		dialog("Ruang bersama","Ruang santai penghuni kos. Duduk sebentar atau kenalan dengan teman satu gedung.",[opt("Istirahat · 15 menit","rest"),opt("Kembali","close")])
 		return
@@ -298,16 +328,25 @@ func interact(id:String)->void:
 			if stage==0:dialog("Ibu Chaca","Selamat datang di Kos Bone, "+str(profile["name"])+". Kamarmu ada di "+building_name()+". Gedung putra dan putri berdampingan, tapi kamarnya terpisah. Kenalan juga sama penghuni lain, ya. Kalau lapar, ada warteg di seberang jalan.",[opt("Terima kunci kamar","key"),opt("Nanti, Bu","close")])
 			else:dialog("Ibu Chaca","Sudah betah? Ruang bersama boleh dipakai penghuni. Hati-hati motor kalau menyeberang.",[opt("Terima kasih, Bu","close")])
 		"ratna":
-			var welcome:String="Mau makan apa? Nasi ayam masih hangat." if visits==0 else "Eh, "+str(profile["name"])+"! Mampir lagi, ya."
+			var welcome:String="Mau makan apa? Pilih nasi dan lauk sendiri." if visits==0 else "Eh, "+str(profile["name"])+"! Mampir lagi, ya."
 			if minute<420 or minute>=1230:dialog("Bu Ratna","Warung tutup dahulu. Besok buka pukul 07.00.",[opt("Baik, Bu","close")])
-			else:dialog("Warteg Ratna",welcome+"\n\nNasi ayam Rp12.000 · +20 energi · 20 menit.\nBantu tiga pesanan untuk mencoba kerja part-time.",[opt("Beli nasi ayam · Rp12.000","meal",cash<12000),opt("Tanya pekerjaan · Rp35.000/shift","work_offer",not can_work()),opt("Pamit","close")])
-		"alim":dialog("Warung Madura","Butuh air minum? Empat ribu. Warung buka sepanjang hari.",[opt("Beli air · Rp4.000","water",cash<4000),opt("Pamit","close")])
+			else:dialog("Warteg Ratna",welcome,[opt("Pilih nasi, lauk & minuman","meal_menu"),opt("Tanya pekerjaan · Rp35.000/shift","work_offer",not can_work()),opt("Pamit","close")])
+		"alim":open_cart("madura")
+		"bimo":
+			if minute>=540 and minute<1200:open_cart("electronics")
+			else:dialog("Bimo Elektronik","Toko buka pukul 09.00–20.00.",[opt("Baik","close")])
 		"kiosk":dialog("Kios Jajan","Pisang goreng hangat. Lima ribu satu porsi.",[opt("Beli jajanan · Rp5.000","snack",cash<5000 or minute<480 or minute>=1200),opt("Pamit","close")])
 		"nara":
 			var speech:String="Hai, aku Nara. Kamu mahasiswa baru juga? Jalan ke kampus mana, ya?" if friend_count==0 else "Eh, "+str(profile["name"])+"! Orientasi sebentar lagi, nih."
 			dialog("Nara",speech,[opt("Ngobrol · 10 menit","talk_nara"),opt("Sampai nanti","close")])
 
 func handle_action(id:String)->void:
+	if id.begins_with("cart_add_"):
+		cart_add(id.trim_prefix("cart_add_"));return
+	if id.begins_with("use_"):
+		use_item(id.trim_prefix("use_"));return
+	if id.begins_with("place_"):
+		toggle_decor(id.trim_prefix("place_"));return
 	if id.begins_with("roommate_"):
 		var key:String=id.trim_prefix("roommate_")
 		if npc_zones.get(key,"")==zone and zone==assigned():
@@ -331,19 +370,14 @@ func handle_action(id:String)->void:
 		"agenda":
 			if stage==2:stage=3;refresh()
 			dialog("Agenda · Hari %d" % day,str(profile["name"])+"  |  Kos Bone — "+building_name()+"\nInstitut Buitenzorg\nOrientasi dimulai tujuh hari setelah kedatangan.\n\n"+quest_text(),[opt("Kembali","close")])
-		"meal":
-			if cash>=12000 and minute>=420 and minute<1230:
-				cash-=12000;energy=mini(100,energy+20);visits+=1
-				if stage==3:stage=4
-				advance_time(20);hud.show_toast("-Rp12.000 · Energi +20")
-			close_dialog()
-		"water":
-			if cash>=4000:
-				cash-=4000;energy=mini(100,energy+8);advance_time(5);hud.show_toast("-Rp4.000 · Energi +8")
-			close_dialog()
+		"meal_menu":open_cart("meal")
+		"cart_clear":cart.clear();show_cart()
+		"cart_pay":checkout_cart()
+		"bag":show_bag()
+		"decor":show_decor()
 		"snack":
 			if cash>=5000 and minute>=480 and minute<1200:
-				cash-=5000;energy=mini(100,energy+10);advance_time(10);hud.show_toast("-Rp5.000 · Energi +10")
+				cash-=5000;advance_time(10);food=minf(100,food+18);refresh();hud.show_toast("-Rp5.000 · Kenyang +18")
 			close_dialog()
 		"talk_nara":
 			friend_count+=1;advance_time(10);close_dialog();hud.show_toast("Nara mengingat percakapan kalian")
@@ -365,13 +399,13 @@ func handle_action(id:String)->void:
 				else:next_order()
 		"sleep":
 			if stage>=4 and zone==assigned():
-				day+=1;minute=420;energy=100;stage=5;clock_accum=0
+				day+=1;minute=420;energy=100;food=maxf(15,food-20);water=maxf(15,water-25);stage=5;clock_accum=0
 				for n in npcs.values():n.update_schedule(minute,true)
 				set_zone(assigned(),neighborhood.bed_at(assigned()))
 				save_game()
 				dialog("Hari %d · Pagi" % day,"Hari baru di Kos Bone. Lanjutkan kehidupan sehari-hari. Orientasi kampus masih akan dibangun pada tahap berikutnya.",[opt("Mulai hari","close")])
 			else:close_dialog()
-		"menu":dialog("Menu","Permainan dijeda. Simpan progres sebelum keluar.",[opt("Lanjut","close"),opt("Simpan progres","save"),opt("Muat simpanan","load",not FileAccess.file_exists(SAVE_PATH)),opt("Kontrol PC / HP","toggle_mobile"),opt("Mulai baru","confirm_reset")])
+		"menu":dialog("Menu","Permainan dijeda. Simpan progres sebelum keluar.",[opt("Lanjut","close"),opt("Simpan progres","save"),opt("Muat simpanan","load",not (FileAccess.file_exists(SAVE_PATH) or FileAccess.file_exists(LEGACY_SAVE))),opt("Kontrol PC / HP","toggle_mobile"),opt("Grafis: "+("Hemat" if low_detail else "Standar"),"toggle_graphics"),opt("Mulai baru","confirm_reset")])
 		"save":
 			var done:bool=save_game()
 			close_dialog();hud.show_toast("Progres tersimpan" if done else "Gagal menyimpan")
@@ -379,12 +413,18 @@ func handle_action(id:String)->void:
 			if load_game():close_dialog();hud.show_toast("Progres dimuat")
 			else:dialog("Simpanan tidak tersedia","Mulai permainan baru atau simpan progres terlebih dahulu.",[opt("Kembali","close")])
 		"toggle_mobile":hud.set_mobile(not hud.mobile_mode);close_dialog()
+		"toggle_graphics":low_detail=not low_detail;apply_graphics();close_dialog();hud.show_toast("Grafis "+("hemat" if low_detail else "standar"))
 		"confirm_reset":dialog("Mulai permainan baru?","Buat karakter baru. Simpanan lama tidak ditimpa sampai kamu menyimpan lagi.",[opt("Buat karakter","start"),opt("Batal","close")])
 		_:close_dialog()
 	refresh()
 
+func apply_graphics()->void:
+	sun.shadow_enabled=not low_detail
+	neighborhood.set_reduced_detail(low_detail)
+	Engine.max_fps=30 if low_detail else 60
+
 func can_work()->bool:
-	return stage>=4 and work_day!=day and minute>=420 and minute<1140 and energy>=20
+	return stage>=4 and work_day!=day and minute>=420 and minute<1140 and energy>=20 and food>=15 and water>=15
 
 func next_order()->void:
 	order_idx=[1,2,0][work_round]
@@ -397,7 +437,7 @@ func finish_work()->void:
 	hud.show_toast("+Rp"+hud.money_text(wage))
 
 func new_game(update_profile:bool=true)->void:
-	day=1;minute=480;cash=350000;energy=80;stage=0;visits=0;friend_count=0;work_day=0;study_count=0;clock_accum=0.0
+	day=1;minute=480;cash=350000;energy=80;food=75;water=75;inventory.clear();decorations.clear();cart.clear();neighborhood.apply_decor(assigned(),decorations);stage=0;visits=0;friend_count=0;work_day=0;study_count=0;clock_accum=0.0
 	roommate_memory.clear()
 	carrying=false
 	player.set_carrying(false)
@@ -409,23 +449,35 @@ func new_game(update_profile:bool=true)->void:
 	refresh()
 
 func save_game(path:String=SAVE_PATH)->bool:
-	if testing and path==SAVE_PATH:path="user://p1_self_test.json"
+	if testing and path==SAVE_PATH:path="user://p2_self_test.json"
 	var file:=FileAccess.open(path,FileAccess.WRITE)
 	if file==null:return false
 	var p:=player.global_position
-	var data:Dictionary={"version":2,"profile":profile,"zone":zone,"roommate_memory":roommate_memory,"carrying":carrying,"day":day,"minute":minute,"cash":cash,"energy":energy,"stage":stage,"visits":visits,"friend_count":friend_count,"study_count":study_count,"work_day":work_day,"position":[p.x,p.y,p.z],"camera_yaw":player.camera_yaw}
+	var data:Dictionary={"version":3,"low_detail":low_detail,"food":food,"water":water,"inventory":inventory,"decorations":decorations,"profile":profile,"zone":zone,"roommate_memory":roommate_memory,"carrying":carrying,"day":day,"minute":minute,"cash":cash,"energy":energy,"stage":stage,"visits":visits,"friend_count":friend_count,"study_count":study_count,"work_day":work_day,"position":[p.x,p.y,p.z],"camera_yaw":player.camera_yaw}
 	file.store_string(JSON.stringify(data));file.close();return true
 
 func load_game(path:String=SAVE_PATH)->bool:
+	if path==SAVE_PATH and not FileAccess.file_exists(path) and FileAccess.file_exists(LEGACY_SAVE):path=LEGACY_SAVE
 	if not FileAccess.file_exists(path):return false
 	var file:=FileAccess.open(path,FileAccess.READ)
 	if file==null:return false
 	var parsed:Variant=JSON.parse_string(file.get_as_text());file.close()
 	if not parsed is Dictionary:return false
 	var data:Dictionary=parsed
-	if int(data.get("version",0))!=2:return false
+	if int(data.get("version",0)) not in [2,3]:return false
 	profile=normalize_profile(data.get("profile",{}))
 	player.apply_profile(profile)
+	low_detail=bool(data.get("low_detail",OS.has_feature("mobile")));apply_graphics()
+	food=clampf(float(data.get("food",75)),0,100)
+	water=clampf(float(data.get("water",75)),0,100)
+	inventory.clear();decorations.clear()
+	var stored:Dictionary=data.get("inventory",{})
+	for key in StudentEconomy.GOODS:
+		if stored.has(key):inventory[key]=clampi(int(stored[key]),0,999)
+	var stored_decor:Dictionary=data.get("decorations",{})
+	for key in StudentEconomy.DECOR:
+		if bool(stored_decor.get(key,false)) and int(inventory.get(key,0))>0:decorations[key]=true
+	neighborhood.apply_decor(assigned(),decorations)
 	day=maxi(1,int(data.get("day",1)));minute=clampi(int(data.get("minute",480)),0,1439);cash=maxi(0,int(data.get("cash",350000)));energy=clampi(int(data.get("energy",80)),0,100);stage=clampi(int(data.get("stage",0)),0,5)
 	visits=maxi(0,int(data.get("visits",0)));friend_count=maxi(0,int(data.get("friend_count",0)));work_day=maxi(0,int(data.get("work_day",0)));study_count=maxi(0,int(data.get("study_count",0)))
 	roommate_memory=data.get("roommate_memory",{})
@@ -444,6 +496,117 @@ func load_game(path:String=SAVE_PATH)->bool:
 	for n in npcs.values():n.update_schedule(minute,true)
 	refresh();return true
 
+func open_cart(store:String)->void:
+	cart_store=store
+	cart.clear()
+	if store=="meal":cart["rice"]=1
+	show_cart()
+
+func valid_cart_entries()->Array:
+	if cart_store=="meal":return StudentEconomy.FOOD.keys()
+	if cart_store=="madura":return StudentEconomy.MADURA
+	if cart_store=="electronics":return StudentEconomy.ELECTRONICS
+	return []
+
+func cart_add(key:String)->void:
+	if key not in valid_cart_entries():return
+	var limit:int=1 if cart_store=="meal" or key in StudentEconomy.DECOR else 5
+	if key in StudentEconomy.DECOR and int(inventory.get(key,0))>0:return
+	var quantity:int=int(cart.get(key,0))+1
+	if quantity>limit:cart.erase(key)
+	else:cart[key]=quantity
+	show_cart()
+
+func show_cart()->void:
+	var meal:bool=cart_store=="meal"
+	var catalog:Dictionary=StudentEconomy.FOOD if meal else StudentEconomy.GOODS
+	var info:Dictionary=StudentEconomy.total(cart,catalog)
+	var choices:Array=[]
+	var title:String="Warteg Ratna — Pilih menu" if meal else ("Warung Madura" if cart_store=="madura" else "Bimo Elektronik")
+	var body:String="Keranjang: %d item · Rp%s / Rp%s" % [info["count"],hud.money_text(info["price"]),hud.money_text(cash)]
+	if meal:body+="
+Kenyang +%d · Hidrasi +%d. Ketuk untuk pilih/batal." % [info["food"],info["water"]]
+	else:body+="
+Ketuk barang untuk menambah jumlah; setelah batas, kembali ke nol."
+	choices.append(opt("Bayar Rp"+hud.money_text(info["price"]),"cart_pay",int(info["price"])<=0 or int(info["price"])>cash or (meal and int(info["food"])==0 and int(info["water"])==0)))
+	for key in valid_cart_entries():
+		var item:Dictionary=catalog[key]
+		var qty:int=int(cart.get(key,0))
+		var owned:bool=not meal and key in StudentEconomy.DECOR and int(inventory.get(key,0))>0
+		var stats:String=""
+		if int(item.get("food",0))>0:stats+=" · K+%d" % item["food"]
+		if int(item.get("water",0))>0:stats+=" · H+%d" % item["water"]
+		choices.append(opt("%s %s · Rp%s%s" % ["[Dimiliki]" if owned else ("[%d]" % qty),item["name"],hud.money_text(item["price"]),stats],"cart_add_"+key,owned))
+	choices.append(opt("Kosongkan keranjang","cart_clear"))
+	choices.append(opt("Batal","close"))
+	dialog(title,body,choices)
+
+func checkout_cart()->void:
+	var meal:bool=cart_store=="meal"
+	var catalog:Dictionary=StudentEconomy.FOOD if meal else StudentEconomy.GOODS
+	for key in cart:
+		if key not in valid_cart_entries():return
+		if key in StudentEconomy.DECOR and int(inventory.get(key,0))>0:return
+	var info:Dictionary=StudentEconomy.total(cart,catalog)
+	var price:int=int(info["price"])
+	if price<=0 or price>cash:return
+	if meal and (minute<420 or minute>=1230):return
+	if cart_store=="electronics" and (minute<540 or minute>=1200):return
+	cash-=price
+	if meal:
+		advance_time(20)
+		food=minf(100,food+float(info["food"]));water=minf(100,water+float(info["water"]))
+		energy=mini(100,energy+mini(8,int(info["food"])/5))
+		if int(info["food"])>0:
+			visits+=1
+			if stage==3:stage=4
+		hud.show_toast("-Rp%s · Kenyang +%d · Hidrasi +%d" % [hud.money_text(price),info["food"],info["water"]])
+	else:
+		for key in cart:inventory[key]=int(inventory.get(key,0))+int(cart[key])
+		advance_time(5)
+		hud.show_toast("-Rp%s · Barang masuk tas" % hud.money_text(price))
+	cart.clear()
+	close_dialog()
+
+func show_bag()->void:
+	var choices:Array=[]
+	var contents:PackedStringArray=[]
+	for key in inventory:
+		var count:int=int(inventory[key])
+		if count<=0 or not StudentEconomy.GOODS.has(key):continue
+		var item:Dictionary=StudentEconomy.GOODS[key]
+		if item["kind"]=="consume":choices.append(opt("Gunakan %s ×%d" % [item["name"],count],"use_"+key))
+		else:contents.append("%s%s" % [item["name"]," (terpasang)" if decorations.get(key,false) else ""])
+	if zone==assigned():choices.append(opt("Atur dekorasi kamar","decor"))
+	choices.append(opt("Tutup","close"))
+	dialog("Tas",("Perlengkapan: "+", ".join(contents) if not contents.is_empty() else "Belum ada perlengkapan.")+"
+Barang konsumsi dapat digunakan kapan saja.",choices)
+
+func use_item(key:String)->void:
+	if int(inventory.get(key,0))<=0 or not StudentEconomy.GOODS.has(key):return
+	var item:Dictionary=StudentEconomy.GOODS[key]
+	if item["kind"]!="consume":return
+	inventory[key]=int(inventory[key])-1
+	advance_time(3)
+	food=minf(100,food+float(item.get("food",0)));water=minf(100,water+float(item.get("water",0)))
+	refresh();hud.show_toast(str(item["name"])+" digunakan");show_bag()
+
+func show_decor()->void:
+	if zone!=assigned():close_dialog();return
+	var choices:Array=[]
+	for key in StudentEconomy.DECOR:
+		var item:Dictionary=StudentEconomy.GOODS[key]
+		var installed:bool=bool(decorations.get(key,false))
+		choices.append(opt(("Simpan " if installed else "Pasang ")+str(item["name"]),"place_"+key,int(inventory.get(key,0))<=0))
+	choices.append(opt("Selesai","close"))
+	dialog("Kamar kamu","Atur barang yang sudah dimiliki; dekorasi akan muncul di slot kamar dan tersimpan.",choices)
+
+func toggle_decor(key:String)->void:
+	if zone!=assigned() or key not in StudentEconomy.DECOR or int(inventory.get(key,0))<=0:return
+	decorations[key]=not bool(decorations.get(key,false))
+	neighborhood.apply_decor(assigned(),decorations)
+	show_decor()
+
 func expect(condition:bool,message:String)->bool:
 	print(("[PASS] " if condition else "[FAIL] ")+message)
 	return condition
@@ -461,7 +624,7 @@ func walk_to(target:Vector3,steps:int=360)->bool:
 func self_test()->void:
 	var ok:bool=true
 	await get_tree().physics_frame
-	ok=expect(npcs.size()==8 and neighborhood.traffic.size()==8 and player.visual.pivots.size()>=10,"eight residents/vendors, eight animated traffic actors, 3D character pivots") and ok
+	ok=expect(npcs.size()==9 and neighborhood.traffic.size()==8 and player.visual.pivots.size()>=10,"nine residents/vendors, eight animated traffic actors, 3D character pivots") and ok
 	creator.open(DEFAULT_PROFILE);await get_tree().process_frame
 	creator.gender_opt.select(0);creator.field.text="Bilal";creator.hair_opt.select(1);creator.shirt_opt.select(2);creator.update_preview()
 	ok=expect(creator.is_open() and creator.actor.pivots.size()>=10 and creator.assignment.text.contains("Putra"),"live character creator male preview") and ok
@@ -501,7 +664,8 @@ func self_test()->void:
 	interact("exit_male")
 	ok=expect(zone=="outside" and neighborhood.roots["outside"].visible,"exit to shared compound") and ok
 	player.global_position=Vector3(3.1,.13,4.15)
-	interact("ratna");hud.dialog_buttons.get_child(0).pressed.emit()
+	interact("ratna");handle_action("meal_menu")
+	cart={"rice":1,"chicken":1};checkout_cart()
 	ok=expect(stage==4 and cash==338000 and visits==1,"meal and economy retained") and ok
 	handle_action("work_start");handle_action("order1");handle_action("order2");handle_action("order0")
 	ok=expect(cash==373000 and work_correct==3 and work_day==1,"part-time wage survives refinement") and ok
@@ -510,7 +674,7 @@ func self_test()->void:
 	var oldz:float=tv.position.z
 	neighborhood.update_traffic(.6,minute,Vector3(8,0,0),true)
 	ok=expect(not is_equal_approx(tv.position.z,oldz),"motorbike traffic advances down lane") and ok
-	var temp:="user://p1_self_test.json"
+	var temp:="user://p2_self_test.json"
 	ok=expect(save_game(temp),"save P1 state") and ok
 	profile=DEFAULT_PROFILE.duplicate(true);cash=1;roommate_memory.clear()
 	ok=expect(load_game(temp) and cash==373000 and profile["name"]=="Bilal" and profile["hair"]==1 and roommate_memory.has("dika"),"load restores appearance, dorm path and memory") and ok
@@ -541,6 +705,77 @@ func self_test()->void:
 	ok=expect(player.stick.length()>.1 and hud.joystick_hint.visible,"synthetic mobile touch movement") and ok
 	touch.pressed=false;player._unhandled_input(touch)
 	ok=expect(player.stick==Vector2.ZERO,"touch release clears input") and ok
+	# P2 functional checks, including transaction validation and persistent room customization.
+	hud.set_mobile(false)
+	profile=DEFAULT_PROFILE.duplicate(true);new_game();stage=3
+	var start_food:float=food
+	var start_water:float=water
+	advance_time(120)
+	ok=expect(food<start_food and water<start_water and water<food,"hunger and hydration independently decay with time") and ok
+	food=25;water=25;cash=350000;minute=600
+	var plain:Dictionary=StudentEconomy.total({"rice":1},StudentEconomy.FOOD)
+	var full:Dictionary=StudentEconomy.total({"rice":1,"chicken":1,"tempe":1,"tea":1},StudentEconomy.FOOD)
+	ok=expect(full["food"]>plain["food"] and full["price"]>plain["price"] and full["water"]>plain["water"],"variable meal price and satiety with individual sides and drinks") and ok
+	open_cart("meal");handle_action("cart_add_chicken");handle_action("cart_add_tempe");handle_action("cart_add_tea")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var dialog_rect:Rect2=hud.dialog_panel.get_global_rect()
+	ok=expect(dialog_rect.position.y>=0 and dialog_rect.end.y<=get_viewport().get_visible_rect().size.y+1 and hud.dialog_scroll.get_v_scroll_bar().max_value>hud.dialog_scroll.get_v_scroll_bar().page,"scrollable shopping dialog fits landscape viewport") and ok
+	checkout_cart()
+	ok=expect(cash==350000-int(full["price"]) and stage==4 and food>70 and water>45,"meal checkout deducts exact price and restores both needs") and ok
+	var before_cart:int=cash
+	open_cart("madura");handle_action("cart_add_water");handle_action("cart_add_water");handle_action("cart_add_poster");checkout_cart()
+	ok=expect(cash==before_cart-20000 and int(inventory.get("water",0))==2 and inventory.get("poster",0)==1,"Madura multi-item quantities enter persistent bag") and ok
+	var before_drink:float=water
+	handle_action("use_water");close_dialog()
+	ok=expect(int(inventory["water"])==1 and water>before_drink,"consumable is used from bag and raises hydration") and ok
+	before_cart=cash
+	open_cart("electronics");handle_action("cart_add_lamp");handle_action("cart_add_fan");checkout_cart()
+	ok=expect(cash==before_cart-130000 and int(inventory.get("lamp",0))==1 and int(inventory.get("fan",0))==1,"electronics purchases") and ok
+	before_cart=cash
+	open_cart("electronics");handle_action("cart_add_lamp")
+	ok=expect(cart.is_empty() and cash==before_cart,"duplicate owned decor cannot be purchased") and ok
+	cart={"clock":1};var saved_cash:int=cash;cash=1;checkout_cart()
+	ok=expect(cash==1 and not inventory.has("clock"),"insufficient funds does not alter inventory or cash") and ok
+	cash=saved_cash;close_dialog();try_enter("male");show_decor()
+	handle_action("place_lamp");handle_action("place_poster");close_dialog()
+	ok=expect(neighborhood.decor_nodes["male"]["lamp"].visible and neighborhood.decor_nodes["male"]["poster"].visible and not neighborhood.decor_nodes["female"]["lamp"].visible,"room decoration placement isolated to assigned building") and ok
+	ok=expect(save_game(temp),"save P2 with needs, bag and decoration") and ok
+	food=1;water=1;inventory.clear();decorations.clear();neighborhood.apply_decor("male",decorations)
+	ok=expect(load_game(temp) and inventory.get("lamp",0)==1 and neighborhood.decor_nodes["male"]["lamp"].visible and food>1 and water>1,"restore needs, purchases and installed room decor") and ok
+	handle_action("place_lamp");close_dialog()
+	ok=expect(not neighborhood.decor_nodes["male"]["lamp"].visible and inventory.get("lamp",0)==1,"remove and retain purchased decoration") and ok
+	var faces:Dictionary={}
+	var names_ok:bool=true
+	for n in npcs.values():
+		faces[n.visual.face_variant]=true
+		names_ok=names_ok and n.label.text==n.display_name and n.nameplate.get_child_count()==2
+	ok=expect(faces.size()==9 and names_ok,"nine facial presets and backed name-only NPC labels") and ok
+	water=10;refresh();player.visual.update_expression(.2)
+	ok=expect(player.visual.mood=="thirsty" and player.need_speed<1.0,"low hydration changes expression and movement speed") and ok
+	var resident:LocalNPC=npcs["reza"]
+	resident.update_schedule(900,true);resident.update_schedule(1140)
+	ok=expect(resident.route.size()>=1 and absf(resident.target.x-Neighborhood.MALE_CENTER)<.1,"NPC cross-room routine uses corridor waypoints") and ok
+	await get_tree().physics_frame
+	var center:=Vector3(Neighborhood.MALE_CENTER,1.9,0)
+	var ray:=PhysicsRayQueryParameters3D.create(center,center+Vector3(0,2.5,0))
+	var roof_hit:Dictionary=get_world_3d().direct_space_state.intersect_ray(ray)
+	ok=expect(not roof_hit.is_empty() and roof_hit["position"].y>2.5,"dorm has solid roof above hallway") and ok
+	ok=expect(neighborhood.static_batched>0 and neighborhood.static_batches<neighborhood.static_batched,"static meshes grouped into fewer render instances") and ok
+	low_detail=true;apply_graphics()
+	neighborhood.update_traffic(.1,600,Vector3(15,0,0),true)
+	var visible_bikes:int=0
+	for item in neighborhood.traffic:
+		if item["node"].visible:visible_bikes+=1
+	ok=expect(not sun.shadow_enabled and Engine.max_fps==30 and visible_bikes==4,"mobile economy graphics mode limits traffic, shadows and FPS cap") and ok
+	low_detail=false;apply_graphics()
+	var legacy:="user://p2_legacy_test.json"
+	var legacy_file:=FileAccess.open(legacy,FileAccess.WRITE)
+	legacy_file.store_string(JSON.stringify({"version":2,"profile":DEFAULT_PROFILE,"cash":12345,"day":2,"stage":4,"zone":"male"}))
+	legacy_file.close()
+	ok=expect(load_game(legacy) and cash==12345 and food==75 and water==75 and inventory.is_empty(),"legacy P1 save migration defaults new stats without losing cash") and ok
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(legacy))
+	print("STATIC_BATCH_AUDIT: %d boxes → %d groups" % [neighborhood.static_batched,neighborhood.static_batches])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(temp))
 	print("SELF_TEST_RESULT: "+("PASS" if ok else "FAIL"))
 	get_tree().quit(0 if ok else 1)

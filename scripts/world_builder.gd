@@ -8,6 +8,11 @@ var target_root:Node3D
 var traffic:Array=[]
 var walkers:Array=[]
 var books:Dictionary={}
+var decor_nodes:Dictionary={}
+var static_batched:int=0
+var static_batches:int=0
+var reduced_detail:bool=false
+const SIGN_FONT:Font=preload("res://assets/fonts/SignSans.ttf")
 var zone:String="outside"
 const MALE_CENTER:float=46.0
 const FEMALE_CENTER:float=66.0
@@ -24,6 +29,7 @@ func build() -> void:
 	build_dorm("male",MALE_CENTER,Color("#bfccbd"))
 	target_root=roots["female"]
 	build_dorm("female",FEMALE_CENTER,Color("#d4c1b6"))
+	batch_static_geometry()
 	set_zone("outside")
 
 func set_zone(id:String) -> void:
@@ -58,7 +64,9 @@ func build_street() -> void:
 	marks["entry_male"]=Vector3(-5.42,0,9.0)
 	marks["entry_female"]=Vector3(-5.42,0,-.3)
 	box_at(Vector3(-4.8,.10,4.3),Vector3(1.5,.18,3.0),Color("#c5bc99"),false,"paver",2.0)
-	board(Vector3(-3.42,2.24,4.4),Vector3(.12,.79,2.8),"KOS BONE",Color("#35564f"),Color("#f0dfb7"),.011)
+	box_at(Vector3(-3.42,1.0,3.30),Vector3(.12,2,.12),Color("#6c7168"),false,"metal")
+	box_at(Vector3(-3.42,1.0,5.50),Vector3(.12,2,.12),Color("#6c7168"),false,"metal")
+	board(Vector3(-3.42,2.24,4.4),Vector3(.12,.79,2.8),"KOS BONE",Color("#35564f"),Color("#f0dfb7"),.011,PI/2)
 	# Fence and small courtyard objects.
 	for z in range(-4,15,2):
 		if z in [2,4,6,12,14]: continue
@@ -72,6 +80,7 @@ func build_street() -> void:
 	shop(Vector3(6.45,0,-4.0),Vector2(6.2,5.5),Color("#ccd2c2"),"WARUNG MADURA",Color("#81795d"),false)
 	# Distinct storefronts; shells only, with abstract original signs.
 	house(Vector3(7.1,0,14.4),Vector2(7.1,6.6),Color("#bdc9bd"),"INDOAPRIL",false,1)
+	shop(Vector3(6.5,0,-17.8),Vector2(6.2,4.8),Color("#c9c8bd"),"BIMO ELEKTRONIK",Color("#364e60"),false,true)
 	house(Vector3(-8.6,0,-13.4),Vector2(6.5,5.9),Color("#d4c4a6"),"ALFAMADA",true,1)
 	# Street UMKM carts.
 	cart(Vector3(3.8,0,-12.0),"KIOS JAJAN",Color("#a46d4f"))
@@ -130,22 +139,37 @@ func build_street() -> void:
 		var direction:float=1.0 if i%2==0 else -1.0
 		walker.rotation.y=PI if direction>0 else 0.0
 		walkers.append({"node":walker,"direction":direction,"speed":1.08+(i%3)*.17})
-	sign_at(Vector3(0,3.6,-23.5),"Ke Institut Buitenzorg",Color("#f3e5c9"),.010)
+	box_at(Vector3(-2.15,1.25,-23.2),Vector3(.12,2.5,.12),Color("#67716c"),false,"metal")
+	board(Vector3(-2.15,2.5,-23.2),Vector3(2.5,.45,.10),"INSTITUT BUITENZORG →",Color("#44685d"),Color("#f3e5c9"),.0045)
 
 func build_dorm(id:String,cx:float,wall:Color) -> void:
 	box_at(Vector3(cx,-.23,0),Vector3(11.4,.45,10.2),Color("#e0d9c8"),true,"tile",3.5)
+	# Solid roof and raised walls; one inexpensive local ceiling light.
+	box_at(Vector3(cx,2.83,0),Vector3(11.65,.18,10.35),Color("#ded9c9"),true,"plaster",3)
+	var light:=OmniLight3D.new()
+	light.position=Vector3(cx,2.55,1.5)
+	light.light_color=Color("#fff1d5")
+	light.light_energy=.95
+	light.omni_range=8.0
+	light.shadow_enabled=false
+	target_root.add_child(light)
 	for x:float in [-5.6,5.6]:
-		box_at(Vector3(cx+x,1.03,0),Vector3(.18,2.06,10.0),wall,true,"plaster",2.0)
-	for z:float in [-4.95,4.95]:
-		box_at(Vector3(cx,1.03,z),Vector3(11.1,2.06,.18),wall,true,"plaster",2.0)
+		box_at(Vector3(cx+x,1.4,0),Vector3(.18,2.8,10.0),wall,true,"plaster",2.0)
+	box_at(Vector3(cx,1.4,-4.95),Vector3(11.1,2.8,.18),wall,true,"plaster",2.0)
+	for side:float in [-1,1]:
+		box_at(Vector3(cx+side*3.28,1.4,4.95),Vector3(4.58,2.8,.18),wall,true,"plaster",2)
+	box_at(Vector3(cx,2.43,4.95),Vector3(1.98,.74,.18),wall,true,"plaster")
+	box_at(Vector3(cx,1.04,4.95),Vector3(1.7,2.08,.16),Color("#8c765f"),true,"wood")
+	box_at(Vector3(cx+.61,1.03,4.82),Vector3(.12,.08,.12),Color("#d6c190"))
 	# Two-room rows surrounding a shared corridor. Open doors.
 	for x:float in [-1.30,1.30]:
 		for z:float in [-4.35,-.55,.55,4.35]:
-			box_at(Vector3(cx+x,1.03,z),Vector3(.18,2.06,1.1),wall,true,"plaster")
+			box_at(Vector3(cx+x,1.4,z),Vector3(.18,2.8,1.1),wall,true,"plaster")
 		for z:float in [-2.55,2.55]:
-			door_frame(Vector3(cx+x,0,z),true)
+			door_frame(Vector3(cx+x,0,z),x>0)
+			box_at(Vector3(cx+x,2.43,z),Vector3(.18,.74,2.7),wall,true,"plaster")
 	for side:float in [-1.0,1.0]:
-		box_at(Vector3(cx+side*3.45,1.03,0),Vector3(4.3,2.06,.18),wall,true,"plaster",2.0)
+		box_at(Vector3(cx+side*3.45,1.4,0),Vector3(4.3,2.8,.18),wall,true,"plaster",2.0)
 	# Player room at west/south; other rooms and common areas furnished.
 	for z:float in [-2.7,2.7]:
 		bed(Vector3(cx-4.72,0,z+0.45),Color("#758f8b") if id=="male" else Color("#b78c86"))
@@ -164,10 +188,10 @@ func build_dorm(id:String,cx:float,wall:Color) -> void:
 	box_at(Vector3(cx-3.15,.055,2.75),Vector3(1.7,.035,1.2),Color("#a7a68c"),false,"wood")
 	box_at(Vector3(cx-2.8,.20,3.5),Vector3(.70,.40,.35),Color("#a2774f"),false,"wood")
 	box_at(Vector3(cx-2.8,.42,3.5),Vector3(.28,.04,.08),Color("#3b4b4a"))
-	board(Vector3(cx,2.3,4.6),Vector3(1.96,.4,.08),"GEDUNG PUTRA" if id=="male" else "GEDUNG PUTRI",Color("#3e6158"),Color("#f3e6ca"),.008)
+	board(Vector3(cx,2.35,4.82),Vector3(1.85,.36,.08),"GEDUNG PUTRA" if id=="male" else "GEDUNG PUTRI",Color("#3e6158"),Color("#f3e6ca"),.005,PI)
 	# The room and hallway labels are functional waypoint cues.
-	sign_at(Vector3(cx-3.7,2.45,2.7),"Kamar kamu",Color("#f4e7c6"),.0075)
-	sign_at(Vector3(cx+3.65,2.45,2.6),"Ruang bersama",Color("#f4e7c6"),.0075)
+	board(Vector3(cx-1.2,2.34,2.55),Vector3(.08,.30,1.22),"KAMAR KAMU",Color("#4a6156"),Color("#f4e7c6"),.0045,PI/2)
+	board(Vector3(cx+1.20,2.34,2.55),Vector3(.08,.30,1.38),"RUANG BERSAMA",Color("#4a6156"),Color("#f4e7c6"),.0045,-PI/2)
 	marks["exit_"+id]=Vector3(cx,0,4.35)
 	marks["suitcase_"+id]=Vector3(cx-2.8,0,3.5)
 	marks["bed_"+id]=Vector3(cx-4.3,0,2.95)
@@ -175,6 +199,8 @@ func build_dorm(id:String,cx:float,wall:Color) -> void:
 	books[id]=box_at(Vector3(cx-3.68,.86,1.77),Vector3(.24,.06,.30),Color("#b88b61"),false,"wood")
 	books[id].visible=false
 	marks["lounge_"+id]=Vector3(cx+3.25,0,2.5)
+	marks["decor_"+id]=Vector3(cx-2.15,0,2.6)
+	build_decor(id,cx)
 
 func mat(color:Color,tex:String="",tiling:float=1.0) -> StandardMaterial3D:
 	var key:String=color.to_html()+"_"+tex+"_"+str(tiling)
@@ -246,20 +272,26 @@ func rod(a:Vector3,b:Vector3,r:float,color:Color) -> void:
 	var c:=cylinder_at((a+b)*.5,r,a.distance_to(b),color)
 	c.quaternion=Quaternion(Vector3.UP,(b-a).normalized())
 
-func sign_at(at:Vector3,value:String,color:Color,pixel:float=.009) -> void:
+func sign_at(at:Vector3,value:String,color:Color,pixel:float=.009,yaw:float=0.0) -> void:
 	var label:=Label3D.new()
 	label.text=value
+	label.font=SIGN_FONT
 	label.font_size=40
 	label.pixel_size=pixel
-	label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	label.billboard=BaseMaterial3D.BILLBOARD_DISABLED
 	label.modulate=color
-	label.outline_size=8
+	label.outline_size=1
+	label.no_depth_test=false
 	target_root.add_child(label)
 	label.position=at
+	label.rotation.y=yaw
 
-func board(at:Vector3,size:Vector3,value:String,color:Color,text_color:Color,pixel:float=.010) -> void:
+func board(at:Vector3,size:Vector3,value:String,color:Color,text_color:Color,pixel:float=.010,yaw:float=0.0) -> void:
 	box_at(at,size,color)
-	sign_at(at+Vector3(0,.04,0),value,text_color,pixel)
+	var face_size:float=size.x if absf(cos(yaw))>.5 else size.z
+	var adjusted:float=minf(pixel,minf(face_size/(maxf(1.0,float(value.length()))*27.0),size.y/55.0))
+	var thickness:float=size.z if absf(cos(yaw))>.5 else size.x
+	sign_at(at+Vector3(0,0,thickness*.5+.012).rotated(Vector3.UP,yaw),value,text_color,adjusted,yaw)
 
 func house(at:Vector3,size:Vector2,color:Color,value:String,front_east:bool,levels:int) -> void:
 	var h:float=2.65*levels
@@ -283,18 +315,16 @@ func house(at:Vector3,size:Vector2,color:Color,value:String,front_east:bool,leve
 		var roof:=box_at(at+Vector3(side*size.x*.255,h+.42,0),Vector3(size.x*.57,.18,size.y+.45),Color("#c7a086"),false,"roof",3.0)
 		roof.rotation_degrees.z=-side*16.0
 	if value!="":
-		box_at(at+Vector3(front+signf(front)*.04,2.37,0),Vector3(.19,.48,minf(size.y-.2,3.5)),Color("#527165") if front_east else Color("#655f4d"))
-		sign_at(at+Vector3(front+signf(front)*.19,2.42,0),value,Color("#f1e6c8"),.0095)
+		board(at+Vector3(front+signf(front)*.04,2.37,0),Vector3(.19,.48,minf(size.y-.2,3.5)),value,Color("#527165") if front_east else Color("#655f4d"),Color("#f1e6c8"),.0095,PI/2 if front_east else -PI/2)
 
-func shop(at:Vector3,size:Vector2,color:Color,title:String,awning:Color,food:bool) -> void:
+func shop(at:Vector3,size:Vector2,color:Color,title:String,awning:Color,food:bool,electronics:bool=false) -> void:
 	var edge:float=-size.x*.5
 	box_at(at+Vector3(0,.09,0),Vector3(size.x,.18,size.y),Color("#d4c9b4"),false,"tile",2)
 	box_at(at+Vector3(size.x*.5,1.2,0),Vector3(.2,2.4,size.y),color,true,"plaster",2)
 	for z:float in [-size.y*.5,size.y*.5]: box_at(at+Vector3(0,1.2,z),Vector3(size.x,2.4,.2),color,true,"plaster",2)
 	box_at(at+Vector3(0,2.53,0),Vector3(size.x+.25,.18,size.y+.25),Color("#a2b0a7"),false,"metal",2)
 	box_at(at+Vector3(edge-.2,2.47,0),Vector3(1.25,.14,size.y+.2),awning,false,"metal",2)
-	box_at(at+Vector3(edge-.31,2.35,0),Vector3(.11,.36,size.y-.4),awning)
-	sign_at(at+Vector3(edge-.43,2.58,0),title,Color("#f1dfba"),.010)
+	board(at+Vector3(edge-.31,2.35,0),Vector3(.11,.45,size.y-.4),title,awning,Color("#f1dfba"),.009,-PI/2)
 	box_at(at+Vector3(edge+1.05,.61,-.72),Vector3(.78,1.22,2.9),Color("#b28c68"),true,"wood")
 	box_at(at+Vector3(edge+1.05,1.25,-.72),Vector3(.94,.11,3.05),Color("#eee3c6"),false,"tile")
 	if food:
@@ -307,6 +337,11 @@ func shop(at:Vector3,size:Vector2,color:Color,title:String,awning:Color,food:boo
 			for y:float in [.4,.95,1.45]:
 				for j in range(4):
 					box_at(at+Vector3(1.78,y,z-.5+j*.32),Vector3(.22,.24,.22),Color("#bf9e61") if j%2==0 else Color("#94a99a"))
+	if electronics:
+		# Compact display table with lamp, electronics boxes and a wall clock.
+		box_at(at+Vector3(.9,.63,1.4),Vector3(1.4,1.25,.68),Color("#89939a"),true,"metal")
+		for i in range(3):
+			box_at(at+Vector3(.9+float(i-1)*.44,1.4,1.4),Vector3(.34,.26,.27),Color("#c5c9c5") if i%2==0 else Color("#758b99"))
 	if food:
 		for z:float in [1.55,-1.90]:
 			desk(at+Vector3(1.15,0,z))
@@ -317,6 +352,10 @@ func door_frame(at:Vector3,sideways:bool) -> void:
 	for z:float in [-.75,.75]:
 		box_at(at+Vector3(0,.98,z),Vector3(.20,1.96,.085),Color("#91846e"),false,"wood")
 	box_at(at+Vector3(0,1.98,0),Vector3(.20,.10,1.58),Color("#91846e"),false,"wood")
+	# Open hinged leaf against the inside wall; no obstruction to the corridor.
+	var side:float=1.0 if sideways else -1.0
+	box_at(at+Vector3(side*.69,.95,-.75),Vector3(1.32,1.90,.09),Color("#a58a6e"),true,"wood")
+	box_at(at+Vector3(side*1.19,1.0,-.68),Vector3(.12,.08,.06),Color("#d1bc91"))
 
 func bed(at:Vector3,color:Color) -> void:
 	box_at(at+Vector3(0,.22,0),Vector3(.98,.44,1.9),Color("#aa8967"),true,"wood")
@@ -343,7 +382,7 @@ func cart(at:Vector3,value:String,color:Color) -> void:
 	for x:float in [-.38,.38]:
 		for z:float in [-.68,.68]: box_at(at+Vector3(x,1.53,z),Vector3(.06,.85,.06),Color("#718075"))
 	box_at(at+Vector3(0,2.03,0),Vector3(1.1,.11,1.92),color,false,"metal")
-	sign_at(at+Vector3(0,2.22,0),value,Color("#efdfb7"),.008)
+	board(at+Vector3(-.55 if at.x>0 else .55,1.99,0),Vector3(.09,.37,1.75),value,color,Color("#efdfb7"),.006,-PI/2 if at.x>0 else PI/2)
 
 func plant(at:Vector3,size:float) -> void:
 	cylinder_at(at+Vector3(0,.16,0),size*.42,.32,Color("#9c7d64"))
@@ -388,7 +427,7 @@ func update_traffic(delta:float,minute:int,player_at:Vector3,active:bool) -> voi
 	for i in traffic.size():
 		var item:Dictionary=traffic[i]
 		var n:Node3D=item["node"]
-		n.visible=busy or i<5
+		n.visible=i<4 if reduced_detail else (busy or i<5)
 		var direction:float=item["direction"]
 		var speed:float=item["speed"]
 		var ahead:float=(player_at.z-n.position.z)*direction
@@ -408,7 +447,8 @@ func update_traffic(delta:float,minute:int,player_at:Vector3,active:bool) -> voi
 	for i in walkers.size():
 		var item:Dictionary=walkers[i]
 		var walker:ActorVisual=item["node"]
-		walker.visible=busy or i<2
+		walker.visible=i<2 if reduced_detail else (busy or i<2)
+		if not walker.visible:continue
 		var direction:float=item["direction"]
 		var speed:float=item["speed"]
 		if player_at.distance_to(walker.position)<1.25:speed=.1
@@ -419,3 +459,81 @@ func update_traffic(delta:float,minute:int,player_at:Vector3,active:bool) -> voi
 
 func show_placed_book(dorm:String,active:bool) -> void:
 	for id in books:books[id].visible=active and id==dorm
+
+func build_decor(id:String,cx:float)->void:
+	var entries:Dictionary={}
+	for key in StudentEconomy.DECOR:
+		var root:=Node3D.new()
+		root.name="Decor_"+key
+		target_root.add_child(root)
+		entries[key]=root
+		match key:
+			"poster":
+				box_at(Vector3(cx-5.45,1.56,2.7),Vector3(.055,.68,.49),Color("#6d796b"),false,"",1,root)
+				box_at(Vector3(cx-5.41,1.63,2.7),Vector3(.018,.37,.38),Color("#d8c090"),false,"",1,root)
+				box_at(Vector3(cx-5.40,1.41,2.7),Vector3(.018,.09,.38),Color("#597a75"),false,"",1,root)
+			"rug":
+				box_at(Vector3(cx-3.05,.08,2.75),Vector3(1.66,.045,1.2),Color("#a9604e"),false,"",1,root)
+				for x in [-.65,.65]:box_at(Vector3(cx-3.05+x,.105,2.75),Vector3(.1,.01,1.08),Color("#ecd3a4"),false,"",1,root)
+			"lamp":
+				cylinder_at(Vector3(cx-3.8,.86,1.45),.115,.045,Color("#3c514e"),root)
+				cylinder_at(Vector3(cx-3.8,1.02,1.45),.028,.32,Color("#576361"),root)
+				box_at(Vector3(cx-3.8,1.2,1.5),Vector3(.25,.13,.22),Color("#d5b77e"),false,"",1,root)
+			"fan":
+				cylinder_at(Vector3(cx-2.9,.88,1.62),.13,.08,Color("#b0b7a9"),root)
+				cylinder_at(Vector3(cx-2.9,1.03,1.62),.035,.26,Color("#6a817f"),root)
+				var cage:=cylinder_at(Vector3(cx-2.9,1.23,1.62),.18,.105,Color("#7b9692"),root)
+				cage.rotation.x=PI/2
+				box_at(Vector3(cx-2.9,1.23,1.68),Vector3(.045,.31,.018),Color("#d3dfd2"),false,"",1,root)
+				box_at(Vector3(cx-2.9,1.23,1.68),Vector3(.31,.045,.018),Color("#d3dfd2"),false,"",1,root)
+			"clock":
+				var clock:=cylinder_at(Vector3(cx-3.3,1.88,.11),.19,.07,Color("#d5c9ad"),root)
+				clock.rotation.x=PI/2
+				box_at(Vector3(cx-3.3,1.94,.158),Vector3(.025,.12,.012),Color("#4a5150"),false,"",1,root)
+				box_at(Vector3(cx-3.25,1.88,.158),Vector3(.10,.025,.012),Color("#4a5150"),false,"",1,root)
+		root.visible=false
+	decor_nodes[id]=entries
+
+func apply_decor(dorm:String,choices:Dictionary)->void:
+	for key in decor_nodes:
+		for item in decor_nodes[key]:
+			decor_nodes[key][item].visible=key==dorm and bool(choices.get(item,false))
+
+
+func batch_static_geometry()->void:
+	# Preserve collision bodies, interactive meshes, NPCs and movable props.
+	# Partition by spatial cell + shared material so distant groups can be culled.
+	for zone_id in roots:
+		var host:Node3D=roots[zone_id]
+		var buckets:Dictionary={}
+		for child in host.get_children():
+			if not child is MeshInstance3D or not child.mesh is BoxMesh or child in books.values():continue
+			var material:Material=child.material_override
+			if material==null:continue
+			var cell:=Vector2i(floori(child.position.x/8.0),floori(child.position.z/8.0))
+			var key:String=str(material.get_instance_id())+":"+str(cell)
+			if not buckets.has(key):buckets[key]=[]
+			buckets[key].append(child)
+		for group in buckets.values():
+			if group.size()<3:continue
+			var mm:=MultiMesh.new()
+			mm.transform_format=MultiMesh.TRANSFORM_3D
+			mm.mesh=BoxMesh.new()
+			mm.instance_count=group.size()
+			var instance:=MultiMeshInstance3D.new()
+			instance.multimesh=mm
+			instance.material_override=group[0].material_override
+			host.add_child(instance)
+			for i in group.size():
+				var child:MeshInstance3D=group[i]
+				# Godot BoxMesh default size is (1,1,1); use original local dimensions.
+				mm.set_instance_transform(i,child.transform.scaled_local(child.mesh.size))
+				host.remove_child(child)
+				child.queue_free()
+			static_batched+=group.size()
+			static_batches+=1
+
+func set_reduced_detail(value:bool)->void:
+	reduced_detail=value
+	for material in materials.values():
+		material.normal_enabled=not value and material.normal_texture!=null

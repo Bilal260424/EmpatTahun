@@ -7,6 +7,8 @@ var camera_yaw: float = 0.0
 var camera_pitch: float = 0.39
 var cam_distance: float = 4.8
 var locked: bool = false
+var need_speed:float=1.0
+var indoors:bool=false
 var touch_enabled: bool = true
 var move_touch: int = -1
 var look_touch: int = -1
@@ -46,6 +48,7 @@ func _physics_process(delta: float) -> void:
 		input_vec = input_vec.limit_length(1.0)
 	var movement := Vector3(input_vec.x, 0, input_vec.y).rotated(Vector3.UP, camera_yaw)
 	var speed: float = 3.05 if not Input.is_physical_key_pressed(KEY_SHIFT) else 4.75
+	speed*=need_speed
 	var accel:float=13.0 if movement.length()>0.05 else 17.0
 	if locked:
 		velocity.x=0.0
@@ -70,7 +73,9 @@ func _update_camera(delta: float) -> void:
 	if not is_instance_valid(view):
 		return
 	var target := global_position + Vector3(0.0, 1.26, 0.0)
-	var offset := Vector3(0, sin(camera_pitch) * cam_distance, cos(camera_pitch) * cam_distance).rotated(Vector3.UP, camera_yaw)
+	var distance:float=minf(cam_distance,3.4) if indoors else cam_distance
+	var pitch:float=minf(camera_pitch,.45) if indoors else camera_pitch
+	var offset := Vector3(0, sin(pitch) * distance, cos(pitch) * distance).rotated(Vector3.UP, camera_yaw)
 	var desired := target + offset
 	var query := PhysicsRayQueryParameters3D.create(target, desired)
 	query.exclude = [get_rid()]

@@ -7,6 +7,11 @@ var clock_label: Label
 var money_label: Label
 var energy_bar: ProgressBar
 var energy_label: Label
+var food_bar: ProgressBar
+var food_label: Label
+var water_bar: ProgressBar
+var water_label: Label
+var dialog_scroll: ScrollContainer
 var quest_label: Label
 var prompt: Label
 var toast_label: Label
@@ -27,7 +32,7 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 	var stats := _panel()
-	_place(stats,0,0,0,0,22,18,306,132)
+	_place(stats,0,0,0,0,18,14,306,192)
 	var sb := VBoxContainer.new()
 	sb.add_theme_constant_override("separation",5)
 	stats.add_child(sb)
@@ -48,9 +53,15 @@ func _ready() -> void:
 	energy_bar.add_theme_stylebox_override("fill",_style(Color("#8fb48b"),5))
 	er.add_child(energy_bar)
 	sb.add_child(er)
+	var food_row := _stat_row("Kenyang 75",Color("#d8a46b"))
+	food_label=food_row.get_child(0);food_bar=food_row.get_child(1)
+	sb.add_child(food_row)
+	var water_row := _stat_row("Hidrasi 75",Color("#78bbcf"))
+	water_label=water_row.get_child(0);water_bar=water_row.get_child(1)
+	sb.add_child(water_row)
 
 	var mission := _panel()
-	_place(mission,0,0,0,0,22,144,371,229)
+	_place(mission,0,0,0,0,18,205,350,290)
 	var mb := VBoxContainer.new()
 	mb.add_theme_constant_override("separation",4)
 	mission.add_child(mb)
@@ -61,8 +72,8 @@ func _ready() -> void:
 
 	var top_right := HBoxContainer.new()
 	top_right.add_theme_constant_override("separation",8)
-	_place(top_right,1,0,1,0,-292,18,-22,68)
-	for item in [["[M] Agenda","agenda"],["Menu","menu"]]:
+	_place(top_right,1,0,1,0,-420,18,-18,68)
+	for item in [["Agenda","agenda"],["Tas","bag"],["Menu","menu"]]:
 		var b := _button(item[0])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(func(): action.emit(item[1]))
@@ -112,8 +123,8 @@ func _ready() -> void:
 	dialog_panel.set_anchor(SIDE_BOTTOM,0.5)
 	dialog_panel.offset_left = -325
 	dialog_panel.offset_right = 325
-	dialog_panel.offset_top = -215
-	dialog_panel.offset_bottom = 215
+	dialog_panel.offset_top = -305
+	dialog_panel.offset_bottom = 305
 	overlay.add_child(dialog_panel)
 	var layout := VBoxContainer.new()
 	layout.add_theme_constant_override("separation",12)
@@ -125,11 +136,16 @@ func _ready() -> void:
 	layout.add_child(sep)
 	dialog_text = _label("",20,Color("#f0ede1"))
 	dialog_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dialog_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	dialog_text.size_flags_vertical = Control.SIZE_FILL
 	layout.add_child(dialog_text)
+	dialog_scroll=ScrollContainer.new()
+	dialog_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	dialog_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	layout.add_child(dialog_scroll)
 	dialog_buttons = VBoxContainer.new()
+	dialog_buttons.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	dialog_buttons.add_theme_constant_override("separation",7)
-	layout.add_child(dialog_buttons)
+	dialog_scroll.add_child(dialog_buttons)
 	overlay.hide()
 	set_mobile(OS.has_feature("mobile") or DisplayServer.is_touchscreen_available())
 
@@ -138,6 +154,21 @@ func _process(delta: float) -> void:
 		toast_timeout -= delta
 		if toast_timeout <= 0.0:
 			toast_label.text = ""
+
+func _stat_row(value:String,color:Color)->HBoxContainer:
+	var row:=HBoxContainer.new()
+	var l:=_label(value,16,Color("#f0e7d6"))
+	l.custom_minimum_size.x=110
+	row.add_child(l)
+	var bar:=ProgressBar.new()
+	bar.max_value=100
+	bar.show_percentage=false
+	bar.custom_minimum_size=Vector2(90,14)
+	bar.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	bar.add_theme_stylebox_override("background",_style(Color("#35474a"),5))
+	bar.add_theme_stylebox_override("fill",_style(color,5))
+	row.add_child(bar)
+	return row
 
 func _style(color: Color, rounding: int = 10) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -191,11 +222,15 @@ func _place(c: Control,a_l:float,a_t:float,a_r:float,a_b:float,o_l:float,o_t:flo
 	c.offset_right = o_r
 	c.offset_bottom = o_b
 
-func update_values(day: int, minute: int, cash: int, energy: int, quest: String) -> void:
+func update_values(day: int, minute: int, cash: int, energy: int, food: int, water: int, quest: String) -> void:
 	clock_label.text = "Hari %d  |  %02d:%02d" % [day, minute/60, minute%60]
 	money_label.text = "Rp" + money_text(cash)
 	energy_label.text = "Energi %d" % energy
 	energy_bar.value = energy
+	food_label.text = "Kenyang %d" % food
+	food_bar.value = food
+	water_label.text = "Hidrasi %d" % water
+	water_bar.value = water
 	quest_label.text = quest
 
 func money_text(value: int) -> String:
@@ -212,6 +247,7 @@ func set_prompt(value: String) -> void:
 	action_button.disabled = value == ""
 
 func show_dialog(title_text: String, body_text: String, choices: Array) -> void:
+	var previous_scroll:int=dialog_scroll.scroll_vertical if overlay.visible and dialog_title.text==title_text else 0
 	dialog_title.text = title_text
 	dialog_text.text = body_text
 	for former in dialog_buttons.get_children():
@@ -224,6 +260,7 @@ func show_dialog(title_text: String, body_text: String, choices: Array) -> void:
 		b.pressed.connect(func(): action.emit(identifier))
 		dialog_buttons.add_child(b)
 	overlay.show()
+	dialog_scroll.set_deferred("scroll_vertical",previous_scroll)
 
 func hide_dialog() -> void:
 	overlay.hide()
