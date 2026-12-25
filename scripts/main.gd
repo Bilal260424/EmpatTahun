@@ -1,5 +1,7 @@
 extends Node3D
 
+const SAVE_MANAGER=preload("res://scripts/save_manager.gd")
+
 const SAVE_PATH:="user://empat_tahun_p3.json"
 const P2_SAVE:="user://empat_tahun_p2.json"
 const LEGACY_SAVE:="user://empat_tahun_p1.json"
@@ -53,6 +55,17 @@ var work_correct:int=0
 var order_idx:int=0
 var testing:bool=false
 var low_detail:bool=OS.has_feature("mobile")
+var game_started:bool=false
+var save_load_error:String=""
+
+func _notification(what:int)->void:
+	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_WM_CLOSE_REQUEST] and game_started and not creator.is_open():
+		save_game()
+
+func backup_existing_save()->void:
+	var old_path:String=existing_save_path()
+	if old_path=="" or not FileAccess.file_exists(old_path):return
+	DirAccess.copy_absolute(ProjectSettings.globalize_path(old_path),ProjectSettings.globalize_path(SAVE_PATH+".bak"))
 
 func _ready() -> void:
 	lighting()
@@ -310,13 +323,16 @@ func close_dialog()->void:
 	refresh()
 
 func title_screen()->void:
+	game_started=false
 	var choices:Array=[opt("Buat karakter & mulai","start")]
 	if has_save():choices.append(opt("Lanjutkan permainan","load"))
 	dialog("EMPAT TAHUN","HARI 1 · H-7 Orientasi Mahasiswa Baru\n\nSebuah perjalanan baru dimulai di Buitenzorg. Buat karakter, temui Ibu Chaca, dan kenali penghuni Kos Bone.",choices)
 
 func accept_character(value:Dictionary)->void:
+	backup_existing_save()
 	profile=normalize_profile(value)
 	new_game(false)
+	game_started=true
 	dialog("Selamat datang, "+str(profile["name"]),"Kamu tinggal di Kos Bone, "+building_name()+". Anggaran awal Rp"+hud.money_text(cash)+"; uang kos dan kuliah sudah dianggap dibayar pada prolog ini.\n\nTemui Ibu Chaca untuk menerima kunci kamar.",[opt("Mulai","close")])
 
 func normalize_profile(value:Dictionary)->Dictionary:
@@ -518,13 +534,13 @@ func handle_action(id:String)->void:
 				save_game()
 				dialog("Hari %d · Pagi" % day,"Hari baru di Kos Bone. Tutorial yang belum selesai tetap tercatat. Kunjungi Institut Buitenzorg untuk latihan PKU dan kenalan dengan dosen. Anggaran baru masuk setiap tujuh hari.",[opt("Mulai hari","close")])
 			else:close_dialog()
-		"menu":dialog("Menu","Permainan dijeda. Simpan progres sebelum keluar.",[opt("Lanjut","close"),opt("Simpan progres","save"),opt("Muat simpanan","load",not has_save()),opt("Kontrol PC / HP","toggle_mobile"),opt("Grafis: "+("Hemat" if low_detail else "Standar"),"toggle_graphics"),opt("Mulai baru","confirm_reset")])
+		"menu":dialog("Menu","Permainan dijeda. Progres tersimpan otomatis saat tidur, aplikasi dijeda, atau ditutup. Gunakan Simpan progres untuk membuat simpanan manual.",[opt("Lanjut","close"),opt("Simpan progres","save"),opt("Muat simpanan","load",not has_save()),opt("Kontrol PC / HP","toggle_mobile"),opt("Grafis: "+("Hemat" if low_detail else "Standar"),"toggle_graphics"),opt("Mulai baru","confirm_reset")])
 		"save":
 			var done:bool=save_game()
 			close_dialog();hud.show_toast("Progres tersimpan" if done else "Gagal menyimpan")
 		"load":
 			if load_game():close_dialog();hud.show_toast("Progres dimuat")
-			else:dialog("Simpanan tidak tersedia","Mulai permainan baru atau simpan progres terlebih dahulu.",[opt("Kembali","close")])
+			else:dialog("Simpanan tidak tersedia",save_load_error if save_load_error!="" else "Simpanan tidak valid atau tidak ditemukan. File asli tidak diubah.",[opt("Kembali","close")])
 		"toggle_mobile":hud.set_mobile(not hud.mobile_mode);close_dialog()
 		"toggle_graphics":low_detail=not low_detail;apply_graphics();close_dialog();hud.show_toast("Grafis "+("hemat" if low_detail else "standar"))
 		"confirm_reset":dialog("Mulai permainan baru?","Buat karakter baru. Simpanan lama tidak ditimpa sampai kamu menyimpan lagi.",[opt("Buat karakter","start"),opt("Batal","close")])
@@ -554,7 +570,7 @@ func existing_save_path()->String:
 	# P1/P2 used the application name as Godot's user-data directory.
 	# Prefer P3, then the current folder, then the two old sibling folders.
 	var base:String=OS.get_user_data_dir().get_base_dir()
-	for path:String in [SAVE_PATH,P2_SAVE,LEGACY_SAVE,base.path_join("Empat Tahun — P2").path_join("empat_tahun_p2.json"),base.path_join("Empat Tahun — P1").path_join("empat_tahun_p1.json")]:
+	for path:String in [SAVE_PATH,base.path_join("Empat Tahun — P3").path_join("empat_tahun_p3.json"),P2_SAVE,LEGACY_SAVE,base.path_join("Empat Tahun — P2").path_join("empat_tahun_p2.json"),base.path_join("Empat Tahun — P1").path_join("empat_tahun_p1.json")]:
 		if FileAccess.file_exists(path):return path
 	return ""
 
@@ -580,66 +596,28 @@ func new_game(update_profile:bool=true)->void:
 
 func save_game(path:String=SAVE_PATH)->bool:
 	if testing and path==SAVE_PATH:path="user://p3_self_test.json"
-	var file:=FileAccess.open(path,FileAccess.WRITE)
-	if file==null:return false
 	var p:=player.global_position
 	var data:Dictionary={"version":4,"relations":relations,"wardrobe":wardrobe,"weekly_allowance":weekly_allowance,"academic_points":academic_points,"academic_count":academic_count,"academic_day":academic_day,"last_quiz_score":last_quiz_score,"low_detail":low_detail,"food":food,"water":water,"inventory":inventory,"decorations":decorations,"profile":profile,"zone":zone,"roommate_memory":roommate_memory,"carrying":carrying,"day":day,"minute":minute,"cash":cash,"energy":energy,"stage":stage,"visits":visits,"friend_count":friend_count,"study_count":study_count,"work_day":work_day,"position":[p.x,p.y,p.z],"camera_yaw":player.camera_yaw}
-	file.store_string(JSON.stringify(data));file.close();return true
+	return SAVE_MANAGER.write_atomic(path,data)
 
 func load_game(path:String=SAVE_PATH)->bool:
-	if path==SAVE_PATH:path=existing_save_path()
-	if not FileAccess.file_exists(path):return false
-	var file:=FileAccess.open(path,FileAccess.READ)
-	if file==null:return false
-	var parsed:Variant=JSON.parse_string(file.get_as_text());file.close()
-	if not parsed is Dictionary:return false
-	var data:Dictionary=parsed
-	if int(data.get("version",0)) not in [2,3,4]:return false
-	profile=normalize_profile(data.get("profile",{}))
-	relations.clear()
-	var stored_rel:Dictionary=data.get("relations",{})
-	for key in CastDesign.PEOPLE:
-		if stored_rel.get(key,null) is Dictionary:
-			var r:Dictionary=stored_rel[key]
-			relations[key]={"score":clampi(int(r.get("score",0)),0,100),"day":maxi(0,int(r.get("day",0))),"gain":clampi(int(r.get("gain",0)),0,12),"talks":maxi(0,int(r.get("talks",0)))}
-	wardrobe={"tee":true}
-	var stored_wardrobe:Dictionary=data.get("wardrobe",{})
-	for key in StudentLife.CLOTHES:
-		if bool(stored_wardrobe.get(key,false)):wardrobe[key]=true
-	if not bool(wardrobe.get(profile["outfit"],false)):profile["outfit"]="tee"
-	weekly_allowance=int(StudentLife.BUDGETS[profile["budget"]]["weekly"])
-	academic_points=maxi(0,int(data.get("academic_points",0)));academic_count=maxi(0,int(data.get("academic_count",0)));academic_day=maxi(0,int(data.get("academic_day",0)));last_quiz_score=clampi(int(data.get("last_quiz_score",-1)),-1,100);quiz_active=false
-	player.apply_profile(profile)
-	low_detail=bool(data.get("low_detail",OS.has_feature("mobile")));apply_graphics()
-	food=clampf(float(data.get("food",75)),0,100)
-	water=clampf(float(data.get("water",75)),0,100)
-	inventory.clear();decorations.clear()
-	var stored:Dictionary=data.get("inventory",{})
-	for key in StudentEconomy.GOODS:
-		if stored.has(key):inventory[key]=clampi(int(stored[key]),0,999)
-	var stored_decor:Dictionary=data.get("decorations",{})
-	for key in StudentEconomy.DECOR:
-		if bool(stored_decor.get(key,false)) and int(inventory.get(key,0))>0:decorations[key]=true
-	neighborhood.apply_decor(assigned(),decorations)
-	day=maxi(1,int(data.get("day",1)));minute=clampi(int(data.get("minute",480)),0,1439);cash=maxi(0,int(data.get("cash",350000)));energy=clampi(int(data.get("energy",80)),0,100);stage=clampi(int(data.get("stage",0)),0,5)
-	visits=maxi(0,int(data.get("visits",0)));friend_count=maxi(0,int(data.get("friend_count",0)));work_day=maxi(0,int(data.get("work_day",0)));study_count=maxi(0,int(data.get("study_count",0)))
-	roommate_memory=data.get("roommate_memory",{})
-	carrying=bool(data.get("carrying",false)) and stage==1
-	player.set_carrying(carrying)
-	neighborhood.show_placed_book(assigned(),stage>=2)
-	neighborhood.show_source_book(assigned(),stage<2 and not carrying)
-	var saved_zone:String=str(data.get("zone","outside"))
-	if saved_zone not in [assigned(),"outside","campus"]:saved_zone="outside"
-	var pos:Array=data.get("position",[])
-	var at:Vector3=neighborhood.spawn_at(saved_zone)
-	if pos.size()==3 and int(data.get("version",0))>=4:
-		var candidate:=Vector3(float(pos[0]),maxf(float(pos[1]),.12),float(pos[2]))
-		if (saved_zone=="outside" and absf(candidate.x)<23 and absf(candidate.z)<37) or (saved_zone==assigned() and absf(candidate.x-neighborhood.spawn_at(saved_zone).x)<5.4 and absf(candidate.z)<4.85) or (saved_zone=="campus" and absf(candidate.x-Neighborhood.CAMPUS_CENTER)<11.5 and absf(candidate.z)<13):at=candidate
-	set_zone(saved_zone,at)
-	player.camera_yaw=float(data.get("camera_yaw",0));clock_accum=0
-	for n in npcs.values():n.update_schedule(minute,true)
-	refresh();return true
-
+	save_load_error=""
+	var candidates:Array[String]=[]
+	if path==SAVE_PATH:
+		candidates=[SAVE_PATH,SAVE_PATH+".bak"]
+		var base:String=OS.get_user_data_dir().get_base_dir()
+		candidates.append(base.path_join("Empat Tahun — P3").path_join("empat_tahun_p3.json"))
+		candidates.append(base.path_join("Empat Tahun — P3").path_join("empat_tahun_p3.json.bak"))
+		candidates.append(P2_SAVE);candidates.append(P2_SAVE+".bak")
+		candidates.append(LEGACY_SAVE);candidates.append(LEGACY_SAVE+".bak")
+		candidates.append(base.path_join("Empat Tahun — P2").path_join("empat_tahun_p2.json"))
+		candidates.append(base.path_join("Empat Tahun — P1").path_join("empat_tahun_p1.json"))
+	else:candidates=[path,path+".bak"]
+	var result:Dictionary=SAVE_MANAGER.read_first_valid(candidates)
+	if not bool(result.get("ok",false)):
+		save_load_error=str(result.get("error","Simpanan tidak valid atau tidak ditemukan."))
+		return false
+	var data:Dictionary=result["data"]
 func open_cart(store:String)->void:
 	cart_store=store
 	cart_seller={"meal":"ratna","madura":"alim","electronics":"bimo","indoapril":"rina","alfamada":"galih"}.get(store,"")
