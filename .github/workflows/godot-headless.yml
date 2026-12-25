@@ -1,0 +1,31 @@
+name: Godot 4.8 headless regression
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  godot-headless:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download Godot 4.8 stable
+        run: |
+          curl --fail --location --retry 3 \
+            https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip \
+            --output godot.zip
+          unzip -q godot.zip -d godot-bin
+          chmod +x godot-bin/Godot_v4.8-stable_linux.x86_64
+          echo "$GITHUB_WORKSPACE/godot-bin" >> "$GITHUB_PATH"
+
+      - name: Import project resources
+        run: Godot_v4.8-stable_linux.x86_64 --headless --editor --path . --quit
+
+      - name: Run built-in gameplay regression suite
+        run: Godot_v4.8-stable_linux.x86_64 --headless --path . -- --self-test
