@@ -63,7 +63,8 @@ static func weather_for(day:int,minute:int)->String:
 
 func update(delta:float,day:int,minute:int,at:Vector3,outdoors:bool,low_detail:bool)->void:
 	var next:String=weather_for(day,minute)
-	if last_day!=day or last_minute!=minute or next!=current_weather:
+	var clock_changed:bool=last_day!=day or last_minute!=minute or next!=current_weather
+	if clock_changed:
 		last_day=day;last_minute=minute;current_weather=next
 		label_text=WEATHER_NAMES[next]
 	var storm:float=1.0 if current_weather=="rain" else (.55 if current_weather=="cloudy" else 0.0)
@@ -79,13 +80,14 @@ func update(delta:float,day:int,minute:int,at:Vector3,outdoors:bool,low_detail:b
 	if rain.amount!=target_amount:rain.amount=target_amount
 	if render_clock<.16:return
 	render_clock=0.0
+	if not clock_changed and is_equal_approx(cloud_haze,storm):return
 	var top:Color=Color("#25384c").lerp(Color("#6395bd"),light_fraction).lerp(Color("#778a93"),cloud_haze*.8)
 	var horizon:Color=Color("#747d83").lerp(Color("#ebdfc5"),light_fraction).lerp(Color("#db9170"),warm*.65).lerp(Color("#aeb9b8"),cloud_haze*.65)
 	sky_material.sky_top_color=top
 	sky_material.sky_horizon_color=horizon
 	sky_material.ground_horizon_color=horizon.darkened(.16)
 	sunlight.light_color=Color("#fff1d3").lerp(Color("#e9a470"),warm*.45).lerp(Color("#d4e2e7"),cloud_haze*.45)
-	sunlight.light_energy=lerpf(.20,1.30,light_fraction)*(1.0-cloud_haze*.5)
+	sunlight.light_energy=lerpf(.20,1.12,light_fraction)*(1.0-cloud_haze*.5)
 	env.ambient_light_color=Color("#aab8c2").lerp(Color("#eee1cb"),light_fraction)
-	env.ambient_light_energy=lerpf(.33,.72,light_fraction)*(1.0-cloud_haze*.15)
+	env.ambient_light_energy=lerpf(.33,.64,light_fraction)*(1.0-cloud_haze*.15)
 	sunlight.rotation_degrees=Vector3(-18-light_fraction*36,-32+float(minute-720)*.035,0)
