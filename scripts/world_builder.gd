@@ -680,33 +680,53 @@ func apply_decor(dorm:String,choices:Dictionary)->void:
 
 
 func batch_static_geometry()->void:
-	# Preserve collision bodies, interactive meshes, NPCs and movable props.
-	# Partition by spatial cell + shared material so distant groups can be culled.
+	# Batch static box, sphere and cylinder primitives by material and spatial cell.
+	# Collision bodies, signs, interactive roots and moving actors remain independent.
 	for zone_id in roots:
 		var host:Node3D=roots[zone_id]
 		var buckets:Dictionary={}
 		for child in host.get_children():
-			if not child is MeshInstance3D or not child.mesh is BoxMesh or child in books.values():continue
+			if not child is MeshInstance3D or child in books.values():continue
 			var material:Material=child.material_override
 			if material==null:continue
+			var kind:String=""
+			if child.mesh is BoxMesh:kind="box"
+			elif child.mesh is SphereMesh:kind="sphere"
+			elif child.mesh is CylinderMesh:kind="cylinder"
+			else:continue
 			var cell:=Vector2i(floori(child.position.x/8.0),floori(child.position.z/8.0))
-			var key:String=str(material.get_instance_id())+":"+str(cell)
+			var key:String=kind+":"+str(material.get_instance_id())+":"+str(cell)
 			if not buckets.has(key):buckets[key]=[]
 			buckets[key].append(child)
-		for group in buckets.values():
+		for key in buckets:
+			var group:Array=buckets[key]
 			if group.size()<3:continue
+			var kind:String=key.split(":")[0]
 			var mm:=MultiMesh.new()
 			mm.transform_format=MultiMesh.TRANSFORM_3D
-			mm.mesh=BoxMesh.new()
+			match kind:
+				"box":mm.mesh=BoxMesh.new()
+				"sphere":
+					var sphere:=SphereMesh.new();sphere.radius=.5;sphere.height=1.0;sphere.radial_segments=9;sphere.rings=5
+					mm.mesh=sphere
+				"cylinder":
+					var cylinder:=CylinderMesh.new();cylinder.top_radius=.5;cylinder.bottom_radius=.5;cylinder.height=1.0;cylinder.radial_segments=10
+					mm.mesh=cylinder
 			mm.instance_count=group.size()
 			var instance:=MultiMeshInstance3D.new()
 			instance.multimesh=mm
 			instance.material_override=group[0].material_override
+			instance.visibility_range_end=52.0
+			instance.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			host.add_child(instance)
 			for i in group.size():
 				var child:MeshInstance3D=group[i]
-				# Godot BoxMesh default size is (1,1,1); use original local dimensions.
-				mm.set_instance_transform(i,child.transform.scaled_local(child.mesh.size))
+				var transform:Transform3D=child.transform
+				if kind=="box":transform=transform.scaled_local(child.mesh.size)
+				elif kind=="cylinder":
+					var source:CylinderMesh=child.mesh
+					transform=transform.scaled_local(Vector3(source.top_radius*2.0,source.height,source.bottom_radius*2.0))
+				mm.set_instance_transform(i,transform)
 				host.remove_child(child)
 				child.queue_free()
 			static_batched+=group.size()
