@@ -994,6 +994,10 @@ func self_test()->void:
 	minute=600;var wage_before:int=cash;work_correct=0;finish_work()
 	ok=expect(cash==wage_before,"incorrect shift orders do not receive a guaranteed base wage") and ok
 	close_dialog()
+	# Balanced-budget recovery: after tutorial, a broke player can sleep and qualify for the next shift.
+	new_game();stage=4;cash=0;food=0;water=0;minute=1439;try_enter(assigned());handle_action("sleep")
+	ok=expect(day==2 and food==15 and water==15 and energy==100 and can_work(),"zero-cash player can recover overnight and access the next work shift") and ok
+	close_dialog()
 	# P2 functional checks, including transaction validation and persistent room customization.
 	hud.set_mobile(false)
 	profile=DEFAULT_PROFILE.duplicate(true);new_game();stage=3
