@@ -65,7 +65,7 @@ func _notification(what:int)->void:
 
 func backup_existing_save()->void:
 	var old_path:String=existing_save_path()
-	if old_path=="" or not FileAccess.file_exists(old_path):return
+	if old_path=="" or old_path==SAVE_PATH+".bak" or not FileAccess.file_exists(old_path):return
 	var checked:Dictionary=SAVE_MANAGER.read_first_valid([old_path])
 	if not bool(checked.get("ok",false)):return
 	# A new game must not replace an existing valid backup with an invalid save.
@@ -647,7 +647,7 @@ func load_game(path:String=SAVE_PATH)->bool:
 	for key in StudentLife.CLOTHES:
 		if bool(stored_wardrobe.get(key,false)):wardrobe[key]=true
 	if not bool(wardrobe.get(profile["outfit"],false)):profile["outfit"]="tee"
-	weekly_allowance=int(StudentLife.BUDGETS[profile["budget"]]["weekly"])
+	weekly_allowance=maxi(0,int(data.get("weekly_allowance",StudentLife.BUDGETS[profile["budget"]]["weekly"])))
 	academic_points=maxi(0,int(data.get("academic_points",0)));academic_count=maxi(0,int(data.get("academic_count",0)));academic_day=maxi(0,int(data.get("academic_day",0)));last_quiz_score=clampi(int(data.get("last_quiz_score",-1)),-1,100);quiz_active=false
 	player.apply_profile(profile)
 	low_detail=bool(data.get("low_detail",OS.has_feature("mobile")));apply_graphics()
