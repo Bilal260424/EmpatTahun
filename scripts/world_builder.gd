@@ -189,6 +189,7 @@ func build_street() -> void:
 	board(Vector3(-4.1,3.15,-34.2),Vector3(3.25,.54,.14),"INSTITUT BUITENZORG",Color("#815335"),Color("#f9e9c5"),.006)
 	marks["campus_gate"]=Vector3(-4.10,0,-33.3)
 	build_neighborhood_details()
+	build_babakan_life()
 	build_horizon()
 
 func retail(at:Vector3,size:Vector2,title:String,accent:Color,secondary:Color,front_east:bool,kind:String)->void:
@@ -875,3 +876,131 @@ func vent_panel(at:Vector3,facing:float)->void:
 	box_at(at+Vector3(facing*.035,2.18,0),Vector3(.07,.48,.95),Color("#77796e"),false,"metal")
 	for k in range(4):
 		box_at(at+Vector3(facing*.08,2.02+float(k)*.105,0),Vector3(.06,.035,.82),Color("#a4a397"))
+
+# Babakan district dressing: domestic frontage, utilities and lived-in service areas.
+# All props use the same static batching pipeline as the buildings.
+func build_babakan_life()->void:
+	# Residential row: varied window shades, awnings, meters and laundry.
+	# Coordinates are facade planes, facing the street; no props on the sidewalk.
+	var homes:Array=[
+		[Vector3(-15.55,0,-8.4),1.0,1],
+		[Vector3(-15.55,0,1.0),1.0,2],
+		[Vector3(-15.55,0,11.2),1.0,1],
+		[Vector3(13.67,0,-23.0),-1.0,2],
+		[Vector3(13.67,0,-13.8),-1.0,1],
+		[Vector3(13.67,0,-4.5),-1.0,2],
+		[Vector3(13.67,0,4.7),-1.0,1],
+		[Vector3(13.67,0,14.7),-1.0,2]]
+	for i:int in range(homes.size()):
+		var h:Array=homes[i]
+		residential_front(h[0],float(h[1]),int(h[2]),i)
+	# The kos has a shared social courtyard, distinct from the commercial street.
+	for z:float in [7.0,10.9,-2.0,1.3]:
+		kos_balcony_detail(Vector3(-6.72,0,z),z>4.0)
+	# Water and waste service points behind the frontage, not in walking lanes.
+	for p:Vector3 in [Vector3(-20.7,0,-5.0),Vector3(20.4,0,1.0),Vector3(-19.8,0,17.0)]:
+		service_corner(p)
+	# Shop awning support brackets and exterior signs, not extra interaction anchors.
+	for p:Vector3 in [Vector3(5.4,0,4.2),Vector3(5.4,0,-4.2),Vector3(5.5,0,-24.5)]:
+		shop_brackets(p,-1.0,2.35)
+	for p:Vector3 in [Vector3(-6.0,0,-14.6),Vector3(-6.0,0,-24.55)]:
+		shop_brackets(p,1.0,2.45)
+	# Small neighborhood fixtures: direction signs, water tap and rubbish sorting.
+	direction_post(Vector3(-5.85,0,-29.4))
+	water_station(Vector3(-8.15,0,3.1))
+	waste_station(Vector3(6.35,0,7.9))
+	# Raised roof tanks and gutters are attached to homes, never floating.
+	for p:Vector3 in [Vector3(-18.4,0,1),Vector3(16.7,0,-4.5),Vector3(16.7,0,14.7)]:
+		roof_service(p,5.3)
+	for p:Vector3 in [Vector3(-10.55,0,9),Vector3(-10.55,0,-.3)]:
+		kos_roof_service(p)
+
+func residential_front(at:Vector3,facing:float,levels:int,variant:int)->void:
+	var wood:=Color("#77583f")
+	var iron:=Color("#535a54")
+	var shade:Array[Color]=[Color("#a86b48"),Color("#637e70"),Color("#a68b5b"),Color("#7d8172")]
+	var cloth:Array[Color]=[Color("#e1d2ad"),Color("#718a9c"),Color("#ad6b57"),Color("#8d9472")]
+	var c:Color=shade[variant%shade.size()]
+	# Sheet-metal rain hood over the entrance, with diagonal supports.
+	var hood:=box_at(at+Vector3(facing*.43,2.20,0),Vector3(.92,.08,1.58),c,false,"metal")
+	hood.rotation_degrees.z=-facing*8
+	for z:float in [-.61,.61]:
+		rod(at+Vector3(facing*.08,1.78,z),at+Vector3(facing*.78,2.15,z),.025,iron)
+	# Electric meter, conduit and number plate on the wall.
+	box_at(at+Vector3(facing*.10,1.45,1.02),Vector3(.20,.32,.26),Color("#b6b3a2"),false,"metal")
+	box_at(at+Vector3(facing*.21,1.49,1.02),Vector3(.035,.12,.16),Color("#576862"))
+	rod(at+Vector3(facing*.08,1.63,1.02),at+Vector3(facing*.08,2.55,1.02),.018,iron)
+	box_at(at+Vector3(facing*.10,1.75,-.91),Vector3(.09,.21,.28),wood)
+	# Window sills and louvred shutters.
+	for f:int in range(levels):
+		for z:float in [-2.15,2.15]:
+			var y:float=1.25+float(f)*2.65
+			box_at(at+Vector3(facing*.13,y-.55,z),Vector3(.28,.09,1.28),Color("#b4a58e"),false,"paver")
+			for k:int in range(3):
+				box_at(at+Vector3(facing*.16,y-.23+float(k)*.22,z),Vector3(.035,.026,.83),Color("#a2ada0"))
+	# One clothesline per selected home, with folded cloth silhouettes.
+	if variant%2==0:
+		var y:float=2.45 if levels==1 else 4.95
+		for z:float in [-1.25,1.25]:
+			rod(at+Vector3(0,y,z),at+Vector3(facing*.63,y,z),.025,iron)
+		rod(at+Vector3(facing*.62,y,-1.25),at+Vector3(facing*.62,y,1.25),.012,iron)
+		for k:int in range(4):
+			var z:float=-.91+float(k)*.57
+			box_at(at+Vector3(facing*.62,y-.26,z),Vector3(.045,.48,.43),cloth[(k+variant)%4])
+
+func kos_balcony_detail(at:Vector3,putra:bool)->void:
+	# Balcony rail infill, flower pots and a towel over the rail.
+	var rail:=Color("#75543e")
+	for i:int in range(5):
+		box_at(at+Vector3(.04,3.55,-.40+float(i)*.20),Vector3(.045,.72,.035),rail)
+	box_at(at+Vector3(.04,3.92,0),Vector3(.07,.06,1.0),rail)
+	box_at(at+Vector3(.08,3.74,.22),Vector3(.07,.36,.30),Color("#879d9a") if putra else Color("#b88882"))
+	box_at(at+Vector3(.12,.22,0),Vector3(.34,.42,.42),Color("#9b6144"),false,"brick")
+	plant(at+Vector3(.12,.43,0),.28)
+
+func shop_brackets(at:Vector3,facing:float,height:float)->void:
+	var iron:=Color("#55574c")
+	for z:float in [-1.8,1.8]:
+		rod(at+Vector3(0,height-.55,z),at+Vector3(facing*.64,height,z),.035,iron)
+		rod(at+Vector3(0,height,z),at+Vector3(facing*.64,height,z),.025,iron)
+
+func service_corner(at:Vector3)->void:
+	var metal:=Color("#6e7971")
+	box_at(at+Vector3(0,.08,0),Vector3(1.25,.16,1.25),Color("#a29a87"),true,"paver")
+	cylinder_at(at+Vector3(0,.62,0),.39,.92,metal)
+	cylinder_at(at+Vector3(0,1.10,0),.41,.08,Color("#59635e"))
+	rod(at+Vector3(.43,.18,0),at+Vector3(.43,.93,0),.035,metal)
+
+func direction_post(at:Vector3)->void:
+	var wood:=Color("#70533e")
+	box_at(at+Vector3(0,1.05,0),Vector3(.12,2.1,.12),wood,true,"wood")
+	board(at+Vector3(.03,1.75,0),Vector3(.13,.36,1.3),"KOS BONE",Color("#79563e"),Color("#f0dfbd"),.006,PI/2)
+	board(at+Vector3(.03,1.32,0),Vector3(.13,.34,1.3),"KAMPUS",Color("#587063"),Color("#f0dfbd"),.006,PI/2)
+
+func water_station(at:Vector3)->void:
+	box_at(at+Vector3(0,.35,0),Vector3(.55,.70,.58),Color("#a39d88"),true,"paver")
+	box_at(at+Vector3(0,.73,0),Vector3(.62,.08,.65),Color("#c3b9a1"))
+	rod(at+Vector3(0,.76,0),at+Vector3(0,1.06,0),.035,Color("#78837b"))
+	rod(at+Vector3(0,1.06,0),at+Vector3(.18,1.06,0),.035,Color("#78837b"))
+
+func waste_station(at:Vector3)->void:
+	for i:int in range(2):
+		var p:=at+Vector3(0,0,float(i)*.52)
+		var c:=Color("#637c65") if i==0 else Color("#81765f")
+		box_at(p+Vector3(0,.36,0),Vector3(.42,.72,.43),c,true,"metal")
+		box_at(p+Vector3(0,.74,0),Vector3(.46,.08,.47),Color("#4e5b51"))
+
+func roof_service(at:Vector3,height:float)->void:
+	# Water tank on a short platform behind the ridge.
+	var p:=at+Vector3(0,height+.58,0)
+	box_at(p,Vector3(1.05,.14,1.05),Color("#77796e"),false,"metal")
+	cylinder_at(p+Vector3(0,.42,0),.42,.74,Color("#527b83"))
+	cylinder_at(p+Vector3(0,.81,0),.43,.08,Color("#42636b"))
+
+func kos_roof_service(at:Vector3)->void:
+	# Gutters follow both eaves; downpipes terminate at ground level.
+	var c:=Color("#766b5a")
+	for side:float in [-1,1]:
+		var x:float=side*3.95
+		rod(at+Vector3(x,5.25,-3.65),at+Vector3(x,5.25,3.65),.055,c)
+		rod(at+Vector3(x,5.25,3.5),at+Vector3(x,.15,3.5),.045,c)
