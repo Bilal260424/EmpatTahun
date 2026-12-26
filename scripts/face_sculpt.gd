@@ -1,9 +1,8 @@
 extends RefCounted
 class_name FaceSculpt
 
-# Local-space morphs for the original P3 head. Front is +Z in Godot.
+# Local-space morphs for the original P3 head. Front is -Z in Godot.
 # Each entry: jaw width, cheek width, chin depth, brow width, nose length.
-const FORMS:Array[Vector3]=[] # reserved for future authored morphs
 const SHAPES:Array=[
 [.90,1.04,.92,1.00,.95],[.87,1.10,.88,.96,.88],
 [1.12,1.04,1.08,1.05,1.12],[.94,.95,1.02,1.02,1.08],
@@ -34,7 +33,7 @@ static func apply(part:MeshInstance3D, variant:int)->void:
 			var brow:float=smoothstep(.52,.76,h)
 			var width:float=1.0+(float(s[0])-1)*jaw+(float(s[1])-1)*cheek+(float(s[3])-1)*brow
 			v.x=bounds.get_center().x+(v.x-bounds.get_center().x)*width
-			v.z+=float(s[2]-1)*jaw*bounds.size.z*.22
+			v.z-=float(s[2]-1)*jaw*bounds.size.z*.22
 			verts[i]=v
 		arrays[Mesh.ARRAY_VERTEX]=verts
 		result.add_surface_from_arrays(source.surface_get_primitive_type(surface),arrays)
