@@ -18,6 +18,7 @@ var prompt: Label
 var toast_label: Label
 var overlay: ColorRect
 var dialog_panel: PanelContainer
+var dialog_portrait: TextureRect
 var dialog_title: Label
 var dialog_text: Label
 var dialog_buttons: VBoxContainer
@@ -143,7 +144,19 @@ func _ready() -> void:
 	dialog_title = _label("",34,Color("#f3d29a"))
 	dialog_title.add_theme_font_override("font",HEADING)
 	dialog_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	layout.add_child(dialog_title)
+	var heading_row:=HBoxContainer.new()
+	heading_row.add_theme_constant_override("separation",14)
+	layout.add_child(heading_row)
+	dialog_portrait=TextureRect.new()
+	dialog_portrait.custom_minimum_size=Vector2(72,80)
+	dialog_portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	dialog_portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	dialog_portrait.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	dialog_portrait.hide()
+	heading_row.add_child(dialog_portrait)
+	dialog_title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	dialog_title.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	heading_row.add_child(dialog_title)
 	var sep := HSeparator.new()
 	layout.add_child(sep)
 	dialog_scroll=ScrollContainer.new()
@@ -283,6 +296,10 @@ func set_prompt(value: String) -> void:
 func show_dialog(title_text: String, body_text: String, choices: Array, dismissible:bool=true) -> void:
 	dialog_dismissible=dismissible
 	var previous_scroll:int=dialog_scroll.scroll_vertical if overlay.visible and dialog_title.text==title_text else 0
+	var portraits:Dictionary={"Ibu Chaca":"chaca","Nara":"nara","Reza":"reza","Nisa":"nisa","Dr. Maya":"maya","Dika":"dika"}
+	var portrait_id:String=str(portraits.get(title_text,""))
+	dialog_portrait.visible=not portrait_id.is_empty()
+	dialog_portrait.texture=load("res://assets/portraits/"+portrait_id+".svg") as Texture2D if not portrait_id.is_empty() else null
 	dialog_title.text = title_text
 	dialog_text.text = body_text
 	for former in dialog_buttons.get_children():
