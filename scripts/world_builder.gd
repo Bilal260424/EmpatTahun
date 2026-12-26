@@ -136,6 +136,17 @@ func build_street() -> void:
 	# Rear lanes have enough room to pass; barriers limit the playable slice.
 	for z:float in [-38.0,38.0]:box_at(Vector3(0,.65,z),Vector3(46,1.3,.35),Color("#a59c85"),true,"plaster",8)
 	for x:float in [-23.25,23.25]:box_at(Vector3(x,.65,0),Vector3(.35,1.3,76),Color("#a59c85"),true,"plaster",8)
+	# Modular street furniture. Kept behind the pedestrian corridor.
+	for z:float in [18.0,27.0]:
+		frontage_planter(Vector3(-14.7,0,z))
+	for z:float in [-18.0,-10.5]:
+		frontage_planter(Vector3(-13.8,0,z))
+	# Courtyard and neighborhood identity, not additional shop signs.
+	courtyard_lamp(Vector3(-7.8,0,6.1))
+	courtyard_lamp(Vector3(-7.8,0,2.5))
+	# Painted parking bays behind the sidewalk, clear of entrances.
+	for p:Vector3 in [Vector3(-6.8,0,17.0),Vector3(6.8,0,19.4)]:
+		parking_mark(p)
 	# Parking stays in frontage bays, not on the pavement.
 	for at:Vector3 in [Vector3(-6.3,0,17.0),Vector3(6.35,0,9.3),Vector3(-6.25,0,-19.1),Vector3(6.35,0,19.4)]:
 		var parked:=bike(at,Color("#394b53"),false)
@@ -774,3 +785,29 @@ func kos_noticeboard(at:Vector3)->void:
 		for line:int in range(3):
 			box_at(at+Vector3(.108,1.46-float(line)*.075,z),Vector3(.008,.012,.19),Color("#8c765a"))
 	box_at(at+Vector3(0,1.86,0),Vector3(.36,.10,1.64),edge,false,"wood")
+
+# Reusable modular street furniture. Dimensions in metres; no interaction anchors.
+func frontage_planter(at:Vector3)->void:
+	var clay:=Color("#a16a4c")
+	var rim:=Color("#c18b66")
+	box_at(at+Vector3(0,.20,0),Vector3(.70,.40,1.32),clay,true,"brick")
+	box_at(at+Vector3(0,.41,0),Vector3(.78,.10,1.40),rim,false,"stone")
+	box_at(at+Vector3(0,.47,0),Vector3(.58,.025,1.17),Color("#554737"))
+	for i:int in range(3):
+		var p:=at+Vector3(0,.58,-.38+float(i)*.38)
+		plant(p,.34)
+
+func courtyard_lamp(at:Vector3)->void:
+	var iron:=Color("#51594e")
+	box_at(at+Vector3(0,.08,0),Vector3(.30,.16,.30),Color("#8b8371"),true,"stone")
+	box_at(at+Vector3(0,1.03,0),Vector3(.075,1.94,.075),iron,true,"metal")
+	box_at(at+Vector3(0,2.03,0),Vector3(.28,.26,.28),Color("#e6c995"))
+	box_at(at+Vector3(0,2.19,0),Vector3(.38,.08,.38),iron,false,"metal")
+	for x:float in [-.13,.13]:
+		for z:float in [-.13,.13]:
+			box_at(at+Vector3(x,2.03,z),Vector3(.025,.28,.025),iron)
+
+func parking_mark(at:Vector3)->void:
+	# Flush paint, not collision geometry.
+	for z:float in [-.75,.75]:
+		box_at(at+Vector3(0,.018,z),Vector3(.85,.012,.045),Color("#e0d3b5"))
