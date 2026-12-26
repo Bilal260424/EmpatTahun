@@ -318,9 +318,12 @@ func target_label(id:String)->String:
 	if id.begins_with("bed_"):return "Gunakan tempat tidur"
 	if id.begins_with("desk_"):return "Letakkan buku di meja" if carrying else "Belajar di meja"
 	if id.begins_with("lounge_"):return "Bersantai di ruang bersama"
+	if id=="district_guide":
+		dialog("Peta Babakan","Dari Kos Bone, jalan utama membentang ke arah kampus.\n\nKe utara: Alfamada, Sela Sandang, Bimo Elektronik, lalu gerbang Institut Buitenzorg.\n\nDi seberang kos: Warteg Ratna dan Warung Abah Toto. Deretan gerobak berada di sisi yang sama.\n\nKe selatan: Indoapril.\n\nBangunan kos putra dan putri berada di halaman yang sama.",[opt("Tutup","close")]);return
 	if id.begins_with("counter_"):
 		var counters:Dictionary={"counter_warteg":"ratna","counter_warung":"alim","counter_electronics":"bimo","counter_alfamada":"alfamada","counter_indoapril":"indoapril","counter_fashion":"clothing"}
 		if counters.has(id):interact(str(counters[id]));return
+	if id=="district_guide":return "Baca peta Babakan"
 	if id.begins_with("counter_"):return "Lihat layanan toko"
 	if id=="water_station":return "Minum air gratis"
 	if id=="courtyard_rest":return "Duduk di halaman"
@@ -1154,6 +1157,7 @@ func self_test()->void:
 	ok=expect(not SEMESTER.review_week(ledger,0,14) and SEMESTER.review_week(ledger,0,15) and not SEMESTER.review_week(ledger,0,15),"weekly review only after week ends") and ok
 	ok=expect(SEMESTER.clean(JSON.parse_string(JSON.stringify(ledger)))==ledger and SEMESTER.ending_for({"study":3,"work":1,"social":0})=="akademik","semester save roundtrip and ending") and ok
 	ok=expect(DAILY_LIFE.daily(1).size()==2 and DAILY_LIFE.contains(1,"social") and DAILY_LIFE.contains(1,"study") and not DAILY_LIFE.contains(1,"work") and DAILY_LIFE.contains(4,"work"),"rotating optional daily opportunities") and ok
+	ok=expect(neighborhood.marks.has("district_guide"),"district guide") and ok
 	for counter:String in ["counter_warteg","counter_warung","counter_electronics","counter_alfamada","counter_indoapril","counter_fashion"]:
 		ok=expect(neighborhood.marks.has(counter),"walk-in service "+counter) and ok
 	ok=expect(neighborhood.marks.has("water_station") and neighborhood.marks.has("courtyard_rest"),"courtyard interaction anchors") and ok
