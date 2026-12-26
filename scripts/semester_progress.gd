@@ -91,7 +91,7 @@ static func ending_for(counts:Dictionary)->String:
 
 ## Weekly projects are optional and can be completed only once per week.
 static func project_done(state:Dictionary,w:int)->bool:
-	return bool(state.get("projects",{}).get(str(w),false))
+	return state.get("projects",{}).has(str(w))
 
 static func complete_project(state:Dictionary,day:int,track:String)->bool:
 	var w:int=week(day)
