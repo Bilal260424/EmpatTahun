@@ -8,9 +8,21 @@ const THEMES:Array[String]=["Orientasi","Adaptasi","Tugas kelompok","Evaluasi te
 const TRACKS:Array[String]=["study","work","social"]
 const LABELS:Dictionary={"study":"Akademik","work":"Mandiri","social":"Relasi"}
 
+## Each week offers three distinct contributions, one per track.
+const PROJECTS:Array = [
+ ["Peta ruang kuliah","Jaga meja registrasi","Kenalan kelompok"],
+ ["Ringkasan materi","Bantu inventaris kelas","Diskusi teman kos"],
+ ["Riset tugas kelompok","Siapkan perlengkapan","Koordinasi kelompok"],
+ ["Latihan evaluasi","Rekap kebutuhan kelas","Belajar bersama Nara"],
+ ["Rancang proposal","Siapkan bahan proyek","Bagi peran tim"],
+ ["Analisis hasil proyek","Kelola perlengkapan","Rapat kolaborasi"],
+ ["Persiapan presentasi","Siapkan ruang acara","Latihan bersama tim"],
+ ["Evaluasi portofolio","Bantu penutupan acara","Refleksi bersama Nara"]
+]
+
 static func week(day:int)->int:
 	if day<FIRST_DAY or day>=END_DAY:return -1
-	return int((day-FIRST_DAY)/7)
+	return floori(float(day-FIRST_DAY)/7.0)
 
 static func fresh()->Dictionary:
 	return {"days":{},"reviews":{},"projects":{},"ending":""}
@@ -88,19 +100,9 @@ static func complete_project(state:Dictionary,day:int,track:String)->bool:
 	record(state,day,track)
 	return true
 
-## Each week offers three distinct contributions, one per track.
-const PROJECTS:Array = [
- ["Peta ruang kuliah","Jaga meja registrasi","Kenalan kelompok"],
- ["Ringkasan materi","Bantu inventaris kelas","Diskusi teman kos"],
- ["Riset tugas kelompok","Siapkan perlengkapan","Koordinasi kelompok"],
- ["Latihan evaluasi","Rekap kebutuhan kelas","Belajar bersama Nara"],
- ["Rancang proposal","Siapkan bahan proyek","Bagi peran tim"],
- ["Analisis hasil proyek","Kelola perlengkapan","Rapat kolaborasi"],
- ["Persiapan presentasi","Siapkan ruang acara","Latihan bersama tim"],
- ["Evaluasi portofolio","Bantu penutupan acara","Refleksi bersama Nara"]
-]
+
 static func project_title(w:int,track:String)->String:
- if w<0 or w>=WEEKS:return ""
- var i:int=TRACKS.find(track)
- if i<0:return ""
- return str(PROJECTS[w][i])
+	if w<0 or w>=WEEKS:return ""
+	var i:int=TRACKS.find(track)
+	if i<0:return ""
+	return str(PROJECTS[w][i])
