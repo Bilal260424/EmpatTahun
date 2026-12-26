@@ -1175,6 +1175,17 @@ func self_test()->void:
 	legacy_file.close()
 	ok=expect(load_game(legacy) and cash==12345 and food==75 and water==75 and inventory.is_empty(),"legacy P1 save migration defaults new stats without losing cash") and ok
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(legacy))
+	# Save integrity regressions: JSON numbers, backup fallback, and loaded-game lifecycle.
+	ok=expect(SAVE_MANAGER.validate({"version":4.0}) and not SAVE_MANAGER.validate({"version":4.5}) and not SAVE_MANAGER.validate({"version":5}),"JSON numeric versions accepted without accepting fractional or future versions") and ok
+	var integrity:="user://p0_integrity_test.json"
+	ok=expect(save_game(integrity) and save_game(integrity),"write primary and backup") and ok
+	var corrupt:=FileAccess.open(integrity,FileAccess.WRITE)
+	corrupt.store_string("{broken");corrupt.close()
+	game_started=false
+	ok=expect(load_game(integrity) and game_started,"corrupt primary falls back to backup and resumes autosave lifecycle") and ok
+	ok=expect(save_game(integrity) and SAVE_MANAGER.read_first_valid([integrity+".bak"])["ok"],"saving over corrupt primary preserves valid backup") and ok
+	for suffix in ["",".bak",".tmp"]:
+		if FileAccess.file_exists(integrity+suffix):DirAccess.remove_absolute(ProjectSettings.globalize_path(integrity+suffix))
 	print("STATIC_BATCH_AUDIT: %d boxes → %d groups" % [neighborhood.static_batched,neighborhood.static_batches])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(temp))
 	print("SELF_TEST_RESULT: "+("PASS" if ok else "FAIL"))
