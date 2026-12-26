@@ -190,6 +190,20 @@ func retail(at:Vector3,size:Vector2,title:String,accent:Color,secondary:Color,fr
 	box_at(at+Vector3(front+facing*.11,2.69,0),Vector3(.24,.17,size.y+.12),secondary)
 	board(at+Vector3(front+facing*.085,2.97,0),Vector3(.19,.50,size.y+.12),title,accent,Color("#fff5de"),.012,PI/2 if front_east else -PI/2)
 	box_at(at+Vector3(front+facing*.45,2.43,0),Vector3(1.15,.12,size.y+.2),accent,false,"metal")
+	# Projecting shop identity: deep canopy, colored fascia, and roadside blade sign.
+	# Keep the pedestrian strip (abs(x) 3.1–5.0) clear.
+	if kind=="grocery":
+		var canopy:=at+Vector3(front+facing*.43,2.52,0)
+		box_at(canopy,Vector3(.92,.15,size.y+.38),accent,false,"metal")
+		box_at(canopy+Vector3(facing*.43,-.09,0),Vector3(.09,.24,size.y+.38),secondary)
+		for k in range(8):
+			var zz:float=-size.y*.5+.4+float(k)*(size.y-.8)/7.0
+			box_at(at+Vector3(front+facing*.18,2.78,zz),Vector3(.12,.12,.12),secondary)
+		# A tall, double-sided blade sign perpendicular to the facade.
+		var blade:=at+Vector3(front+facing*.37,0,size.y*.5-.42)
+		box_at(blade+Vector3(0,3.56,0),Vector3(.80,.76,.14),accent)
+		board(blade+Vector3(0,3.57,.085),Vector3(.78,.58,.035),title,accent,Color("#fff5de"),.0045,0)
+		board(blade+Vector3(0,3.57,-.085),Vector3(.78,.58,.035),title,accent,Color("#fff5de"),.0045,PI)
 	# Shop windows are opaque-tinted stylised glass. Central doorway is open.
 	for side:float in [-1,1]:
 		var length:float=size.y*.5-.91
