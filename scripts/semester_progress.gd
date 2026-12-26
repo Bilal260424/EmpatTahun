@@ -87,3 +87,20 @@ static func complete_project(state:Dictionary,day:int,track:String)->bool:
 	state["projects"][str(w)]=track
 	record(state,day,track)
 	return true
+
+## Each week offers three distinct contributions, one per track.
+const PROJECTS:Array = [
+ ["Peta ruang kuliah","Jaga meja registrasi","Kenalan kelompok"],
+ ["Ringkasan materi","Bantu inventaris kelas","Diskusi teman kos"],
+ ["Riset tugas kelompok","Siapkan perlengkapan","Koordinasi kelompok"],
+ ["Latihan evaluasi","Rekap kebutuhan kelas","Belajar bersama Nara"],
+ ["Rancang proposal","Siapkan bahan proyek","Bagi peran tim"],
+ ["Analisis hasil proyek","Kelola perlengkapan","Rapat kolaborasi"],
+ ["Persiapan presentasi","Siapkan ruang acara","Latihan bersama tim"],
+ ["Evaluasi portofolio","Bantu penutupan acara","Refleksi bersama Nara"]
+]
+static func project_title(w:int,track:String)->String:
+ if w<0 or w>=WEEKS:return ""
+ var i:int=TRACKS.find(track)
+ if i<0:return ""
+ return str(PROJECTS[w][i])
