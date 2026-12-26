@@ -9,6 +9,7 @@ const P2_SAVE:="user://empat_tahun_p2.json"
 const LEGACY_SAVE:="user://empat_tahun_p1.json"
 const MENU_ITEMS:Array[String]=["Nasi ayam","Nasi telur","Nasi sayur"]
 const DEFAULT_PROFILE:Dictionary={"name":"Mahasiswa","gender":"male","skin":1,"hair":0,"hair_color":0,"shirt":0,"outfit":"tee","budget":"balanced"}
+var chaca_errand:int=0
 var neighborhood:Neighborhood
 var player:StudentPlayer
 var hud:GameHUD
@@ -399,6 +400,8 @@ func interact(id:String)->void:
 	if id=="courtyard_rest":
 		dialog("Bangku halaman","Duduk sebentar di halaman Kos Bone.",[opt("Istirahat · 15 menit","rest"),opt("Kembali","close")]);return
 	if id=="academic_board":
+		if chaca_errand==1:
+			dialog("Papan pengumuman","Jadwal orientasi sudah terpasang. Kamu bisa mencatat lokasi registrasi untuk Bu Chaca.",[opt("Catat lokasi · 5 menit","errand_note",not can_spend_time(5)),opt("Lihat proyek","project_board"),opt("Tutup","close")]);return
 		show_project_board();return
 	if id in ["clothing","ayu"]:
 		if minute>=540 and minute<1200:show_clothes()
@@ -462,7 +465,20 @@ func interact(id:String)->void:
 	match id:
 		"chaca":
 			if stage==0:dialog("Ibu Chaca","Selamat datang di Kos Bone, "+str(profile["name"])+". Kamarmu ada di "+building_name()+". Gedung putra dan putri berdampingan, tapi kamarnya terpisah. Kenalan juga sama penghuni lain, ya. Kalau lapar, ada warteg di seberang jalan.",[opt("Terima kunci kamar","key"),opt("Nanti, Bu","close")])
-			else:dialog("Ibu Chaca",personal_line(id),[opt("Ngobrol · 10 menit","social_chaca"),opt("Terima kasih, Bu","close")])
+			else:
+				var choices:Array=[opt("Ngobrol · 10 menit","social_chaca")]
+				var line:String=personal_line(id)
+				if stage>=2 and chaca_errand==0:
+					line="Kalau sempat, boleh bantu Ibu cek lokasi registrasi di papan pengumuman kampus? Ada anak kos baru yang bertanya."
+					choices.append(opt("Iya, Bu. Nanti saya cek.","errand_offer",not can_spend_time(5)))
+				elif chaca_errand==1:
+					line="Papan pengumumannya di area kampus, dekat tempat kegiatan akademik. Santai saja kalau kamu sedang sibuk."
+				elif chaca_errand==2:
+					line="Sudah sempat cek papan pengumuman, Nak?"
+					choices.append(opt("Sampaikan catatan","errand_return",not can_spend_time(5)))
+				elif chaca_errand==3:line="Makasih sudah bantu, ya. Anak baru jadi nggak perlu bingung cari tempat registrasi."
+				choices.append(opt("Terima kasih, Bu","close"))
+				dialog("Ibu Chaca",line,choices)
 		"ratna":
 			var welcome:String="Mau makan apa? Pilih nasi dan lauk sendiri." if visits==0 else "Eh, "+str(profile["name"])+"! Mampir lagi, ya."
 			var emergency:bool=stage==3 and cash<2000
@@ -516,6 +532,19 @@ func handle_action(id:String)->void:
 			hud.show_toast(npcs[key].display_name+" mengingat percakapan kalian")
 		close_dialog();return
 	match id:
+		"errand_offer":
+			if chaca_errand==0 and stage>=2 and can_spend_time(5):
+				chaca_errand=1;advance_time(5);close_dialog();hud.show_toast("Janji: cek papan pengumuman kampus untuk Bu Chaca")
+			else:close_dialog()
+		"errand_note":
+			if chaca_errand==1 and zone=="campus" and can_spend_time(5):
+				chaca_errand=2;advance_time(5);close_dialog();hud.show_toast("Catatan didapat. Kembali ke Bu Chaca.")
+			else:close_dialog()
+		"errand_return":
+			if chaca_errand==2 and zone=="outside" and can_spend_time(5):
+				chaca_errand=3;add_relation("chaca",8);advance_time(5);close_dialog();hud.show_toast("Janji ditepati · Bu Chaca mengingat bantuanmu")
+			else:close_dialog()
+		"project_board":show_project_board()
 		"start":
 			close_dialog();creator.open(profile);player.locked=true
 		"close":quiz_active=false;close_dialog()
@@ -535,7 +564,7 @@ func handle_action(id:String)->void:
 			claim_daily(id.trim_prefix("daily_claim_"))
 		"agenda":
 			if stage==2:stage=3;refresh()
-			dialog("Agenda · Hari %d" % day,str(profile["name"])+" · "+building_name()+"\n"+("Orientasi: Hari 8" if day<8 else "Masa orientasi dimulai") +"\nAnggaran mingguan Rp"+hud.money_text(weekly_allowance)+"\nLatihan PKU: "+str(academic_count)+" selesai · Poin "+str(academic_points)+("\nSkor terakhir "+str(last_quiz_score)+"/100" if last_quiz_score>=0 else "")+"\n\n"+quest_text(),[opt("Jurnal semester","semester"),opt("Peluang hari ini","daily"),opt("Relasi","relations"),opt("Kembali","close")])
+			dialog("Agenda · Hari %d" % day,str(profile["name"])+" · "+building_name()+"\n"+("Orientasi: Hari 8" if day<8 else "Masa orientasi dimulai") +"\nAnggaran mingguan Rp"+hud.money_text(weekly_allowance)+"\nLatihan PKU: "+str(academic_count)+" selesai · Poin "+str(academic_points)+("\nSkor terakhir "+str(last_quiz_score)+"/100" if last_quiz_score>=0 else "")+"\n\n"+quest_text()+("\n"+["","Janji: cek papan pengumuman kampus.","Janji: lapor ke Ibu Chaca.","Bantuan untuk Ibu Chaca selesai."][chaca_errand] if chaca_errand>0 else ""),[opt("Jurnal semester","semester"),opt("Peluang hari ini","daily"),opt("Relasi","relations"),opt("Kembali","close")])
 		"meal_menu":open_cart("meal")
 		"shop_madura":open_cart("madura")
 		"shop_electronics":open_cart("electronics")
@@ -677,6 +706,7 @@ func new_game(update_profile:bool=true)->void:
 	if update_profile:profile=DEFAULT_PROFILE.duplicate(true)
 	var budget:Dictionary=StudentLife.BUDGETS[profile.get("budget","balanced")]
 	weekly_allowance=int(budget["weekly"])
+	chaca_errand=0
 	relations.clear();wardrobe={"tee":true};profile["outfit"]="tee"
 	academic_points=0;academic_count=0;academic_day=0;last_quiz_score=-1;quiz_active=false
 	day=1;minute=480;cash=int(budget["start"]);energy=80;food=75;water=75;inventory.clear();decorations.clear();cart.clear();neighborhood.apply_decor(assigned(),decorations);stage=0;visits=0;friend_count=0;work_day=0;study_count=0;clock_accum=0.0
@@ -695,7 +725,7 @@ func new_game(update_profile:bool=true)->void:
 func save_game(path:String=SAVE_PATH)->bool:
 	if testing and path==SAVE_PATH:path="user://p3_self_test.json"
 	var p:=player.global_position
-	var data:Dictionary={"version":4,"semester":semester,"daily_progress":daily_progress,"relations":relations,"wardrobe":wardrobe,"weekly_allowance":weekly_allowance,"academic_points":academic_points,"academic_count":academic_count,"academic_day":academic_day,"last_quiz_score":last_quiz_score,"low_detail":low_detail,"food":food,"water":water,"inventory":inventory,"decorations":decorations,"profile":profile,"zone":zone,"roommate_memory":roommate_memory,"carrying":carrying,"day":day,"minute":minute,"cash":cash,"energy":energy,"stage":stage,"visits":visits,"friend_count":friend_count,"study_count":study_count,"work_day":work_day,"position":[p.x,p.y,p.z],"camera_yaw":player.camera_yaw}
+	var data:Dictionary={"version":4,"chaca_errand":chaca_errand,"semester":semester,"daily_progress":daily_progress,"relations":relations,"wardrobe":wardrobe,"weekly_allowance":weekly_allowance,"academic_points":academic_points,"academic_count":academic_count,"academic_day":academic_day,"last_quiz_score":last_quiz_score,"low_detail":low_detail,"food":food,"water":water,"inventory":inventory,"decorations":decorations,"profile":profile,"zone":zone,"roommate_memory":roommate_memory,"carrying":carrying,"day":day,"minute":minute,"cash":cash,"energy":energy,"stage":stage,"visits":visits,"friend_count":friend_count,"study_count":study_count,"work_day":work_day,"position":[p.x,p.y,p.z],"camera_yaw":player.camera_yaw}
 	return SAVE_MANAGER.write_atomic(path,data)
 
 func load_game(path:String=SAVE_PATH)->bool:
@@ -745,6 +775,7 @@ func load_game(path:String=SAVE_PATH)->bool:
 	day=maxi(1,int(data.get("day",1)));minute=clampi(int(data.get("minute",480)),0,1439);cash=maxi(0,int(data.get("cash",350000)));energy=clampi(int(data.get("energy",80)),0,100);stage=clampi(int(data.get("stage",0)),0,5)
 	visits=maxi(0,int(data.get("visits",0)));friend_count=maxi(0,int(data.get("friend_count",0)));work_day=maxi(0,int(data.get("work_day",0)));study_count=maxi(0,int(data.get("study_count",0)))
 	roommate_memory=data.get("roommate_memory",{})
+	chaca_errand=clampi(int(data.get("chaca_errand",0)),0,3) if data.get("chaca_errand",0) is int or data.get("chaca_errand",0) is float else 0
 	semester=SEMESTER.clean(data.get("semester",{}))
 	review_semester()
 	daily_progress={}
@@ -1407,6 +1438,24 @@ func self_test()->void:
 	ok=expect(save_game(integrity) and SAVE_MANAGER.read_first_valid([integrity+".bak"])["ok"],"saving over corrupt primary preserves valid backup") and ok
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(integrity+suffix):DirAccess.remove_absolute(ProjectSettings.globalize_path(integrity+suffix))
+	# Optional errand: progress survives a save and cannot be claimed twice.
+	stage=5;chaca_errand=0;minute=600
+	set_zone("outside",neighborhood.spawn_at("outside"))
+	handle_action("errand_offer")
+	ok=expect(chaca_errand==1,"Chaca errand accepted") and ok
+	handle_action("errand_note")
+	ok=expect(chaca_errand==1,"cannot collect campus note outside campus") and ok
+	set_zone("campus",neighborhood.spawn_at("campus"))
+	handle_action("errand_note")
+	ok=expect(chaca_errand==2,"campus note collected") and ok
+	ok=expect(save_game(temp),"save active errand") and ok
+	chaca_errand=0
+	ok=expect(load_game(temp) and chaca_errand==2,"active errand restored") and ok
+	set_zone("outside",neighborhood.spawn_at("outside"))
+	handle_action("errand_return")
+	ok=expect(chaca_errand==3,"errand completed") and ok
+	handle_action("errand_return")
+	ok=expect(chaca_errand==3,"completed errand cannot be repeated") and ok
 	print("STATIC_BATCH_AUDIT: %d boxes → %d groups" % [neighborhood.static_batched,neighborhood.static_batches])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(temp))
 	print("SELF_TEST_RESULT: "+("PASS" if ok else "FAIL"))

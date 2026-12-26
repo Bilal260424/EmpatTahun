@@ -160,7 +160,31 @@ def make(gender,hero=False):
     hp=empty('HeadPivot',(0,0,sh+.065),root)
     # Rounded stylized skull and deliberately softer jaw for the owner.
     headw=1.06 if hero else 1.0
-    ring('HeadSkin',hp,[(.011,.052*headw,.065,.012),(.066,.091*headw,.091,.015),(.133,.117*headw,.099,.010),(.215,.121*headw,.108,.002),(.284,.108*headw,.101,-.006),(.335,.067*headw,.077,-.006),(.357,.020,.024,-.005)],'Skin',28)
+    # Continuous facial surface: integrated bridge, cheeks, eye sockets and jaw.
+    # Coordinates face +Y, matching the existing articulated head pivot.
+    levels=[(.011,.050,.063,.012),(.035,.073,.078,.013),(.066,.090,.091,.015),(.100,.103,.096,.012),(.133,.115,.100,.010),(.165,.119,.104,.006),(.195,.120,.107,.003),(.220,.119,.108,.001),(.250,.115,.106,-.003),(.284,.107,.101,-.006),(.315,.088,.089,-.006),(.335,.067,.077,-.006),(.350,.038,.047,-.005),(.357,.014,.018,-.005)]
+    verts=[];faces=[];seg=64
+    def gauss(x,c,w):return math.exp(-((x-c)/w)**2)
+    for z,rx,ry,cy in levels:
+        for i in range(seg):
+            t=2*math.pi*i/seg
+            x=math.cos(t)*rx*headw
+            y=cy+math.sin(t)*ry
+            front=max(0,math.sin(t))**6
+            nose=.025*gauss(x,0,.027)*gauss(z,.15,.047)
+            cheek=.008*(gauss(x,.067,.035)+gauss(x,-.067,.035))*gauss(z,.145,.04)
+            socket=.007*(gauss(x,.050,.029)+gauss(x,-.050,.029))*gauss(z,.194,.023)
+            y+=front*(nose+cheek-socket)
+            verts.append((x,y,z))
+    for j in range(len(levels)-1):
+        for i in range(seg):
+            a=j*seg+i;b=j*seg+(i+1)%seg
+            faces.append((a,b,b+seg,a+seg))
+    faces.append(tuple(reversed(range(seg))))
+    faces.append(tuple((len(levels)-1)*seg+i for i in range(seg)))
+    mesh=bpy.data.meshes.new('FacialSurface');mesh.from_pydata(verts,[],faces);mesh.update()
+    obj=bpy.data.objects.new('HeadSkin',mesh);bpy.context.collection.objects.link(obj)
+    assign(obj,'Skin',hp,(0,0,0))
     for side,tag in [(-1,'L'),(1,'R')]:
         ell('Ear'+tag,hp,(side*.119*headw,.002,.151),(.024,.022,.04),'Skin',12,8)
         ell('Eye'+tag,hp,(side*.050*headw,.100,.19),(.032,.015,.019),'EyeWhite',14,8)
