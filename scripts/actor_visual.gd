@@ -67,6 +67,8 @@ func _construct(profile:Dictionary) -> void:
 	var cache:Dictionary={}
 	_style_node(model,profile,cache)
 	set_face_variant(int(profile.get("variant",0)))
+	if pivots.has("HeadPivot"):
+		CastFinishing.attach(pivots["HeadPivot"],int(profile.get("variant",0)),profile["hair_color"],bool(profile.get("hero",false)))
 	if pivots.has("TorsoPivot"):
 		CostumeDetails.attach(pivots["TorsoPivot"],bool(profile.get("hero",false)),garment_key)
 
