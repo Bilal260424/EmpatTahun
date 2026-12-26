@@ -1438,6 +1438,24 @@ func self_test()->void:
 	ok=expect(save_game(integrity) and SAVE_MANAGER.read_first_valid([integrity+".bak"])["ok"],"saving over corrupt primary preserves valid backup") and ok
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(integrity+suffix):DirAccess.remove_absolute(ProjectSettings.globalize_path(integrity+suffix))
+	# Optional errand: progress survives a save and cannot be claimed twice.
+	stage=5;chaca_errand=0;minute=600
+	set_zone("outside",neighborhood.spawn_at("outside"))
+	handle_action("errand_offer")
+	ok=expect(chaca_errand==1,"Chaca errand accepted") and ok
+	handle_action("errand_note")
+	ok=expect(chaca_errand==1,"cannot collect campus note outside campus") and ok
+	set_zone("campus",neighborhood.spawn_at("campus"))
+	handle_action("errand_note")
+	ok=expect(chaca_errand==2,"campus note collected") and ok
+	ok=expect(save_game(temp),"save active errand") and ok
+	chaca_errand=0
+	ok=expect(load_game(temp) and chaca_errand==2,"active errand restored") and ok
+	set_zone("outside",neighborhood.spawn_at("outside"))
+	handle_action("errand_return")
+	ok=expect(chaca_errand==3,"errand completed") and ok
+	handle_action("errand_return")
+	ok=expect(chaca_errand==3,"completed errand cannot be repeated") and ok
 	print("STATIC_BATCH_AUDIT: %d boxes → %d groups" % [neighborhood.static_batched,neighborhood.static_batches])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(temp))
 	print("SELF_TEST_RESULT: "+("PASS" if ok else "FAIL"))
