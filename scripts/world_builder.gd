@@ -189,30 +189,13 @@ func retail(at:Vector3,size:Vector2,title:String,accent:Color,secondary:Color,fr
 	box_at(at+Vector3(0,3.17,0),Vector3(size.x+.35,.18,size.y+.4),Color("#9d9a8d"),true,"metal")
 	box_at(at+Vector3(front+facing*.11,2.69,0),Vector3(.24,.17,size.y+.12),secondary)
 	board(at+Vector3(front+facing*.085,2.97,0),Vector3(.19,.50,size.y+.12),title,accent,Color("#fff5de"),.012,PI/2 if front_east else -PI/2)
-	box_at(at+Vector3(front+facing*.45,2.43,0),Vector3(1.15,.12,size.y+.2),accent,false,"metal")
-	# Projecting shop identity: deep canopy, colored fascia, and roadside blade sign.
-	# Keep the pedestrian strip (abs(x) 3.1–5.0) clear.
+	# One canopy, one fascia: separate vertical bands to avoid coplanar signage.
+	box_at(at+Vector3(front+facing*.48,2.48,0),Vector3(1.08,.12,size.y+.20),accent,false,"metal")
+	box_at(at+Vector3(front+facing*1.00,2.46,0),Vector3(.08,.16,size.y+.20),secondary,false,"metal")
 	if kind=="grocery":
-		var canopy:=at+Vector3(front+facing*.43,2.52,0)
-		box_at(canopy,Vector3(.92,.15,size.y+.38),accent,false,"metal")
-		box_at(canopy+Vector3(facing*.43,-.09,0),Vector3(.09,.24,size.y+.38),secondary)
-		for k in range(8):
-			var zz:float=-size.y*.5+.4+float(k)*(size.y-.8)/7.0
-			box_at(at+Vector3(front+facing*.18,2.78,zz),Vector3(.12,.12,.12),secondary)
-		# A tall, double-sided blade sign perpendicular to the facade.
-		var blade:=at+Vector3(front+facing*.37,0,size.y*.5-.42)
-		box_at(blade+Vector3(0,3.56,0),Vector3(.80,.76,.14),accent)
-		board(blade+Vector3(0,3.57,.085),Vector3(.78,.58,.035),title,accent,Color("#fff5de"),.0045,0)
-		board(blade+Vector3(0,3.57,-.085),Vector3(.78,.58,.035),title,accent,Color("#fff5de"),.0045,PI)
-	# Distinct shopfront rhythm: green neighborhood shop versus red-yellow minimarket.
-	if kind=="grocery":
-		var stripe_count:int=3 if title=="INDOAPRIL" else 2
-		for band in range(stripe_count):
-			var tint:Color=secondary if band%2==0 else Color("#f1e4c9")
-			box_at(at+Vector3(front+facing*.22,2.78+float(band)*.09,0),Vector3(.06,.045,size.y-.12),tint)
+		# Door trim only; the main fascia carries the shop name.
 		for side:float in [-1,1]:
-			box_at(at+Vector3(front+facing*.22,1.23,side*.99),Vector3(.12,2.36,.16),secondary)
-			box_at(at+Vector3(front+facing*.29,.16,side*.99),Vector3(.20,.30,.22),Color("#77766b"))
+			box_at(at+Vector3(front+facing*.22,1.16,side*.99),Vector3(.12,2.30,.13),secondary)
 	# Shop windows are opaque-tinted stylised glass. Central doorway is open.
 	for side:float in [-1,1]:
 		var length:float=size.y*.5-.91
@@ -225,13 +208,8 @@ func retail(at:Vector3,size:Vector2,title:String,accent:Color,secondary:Color,fr
 		board(at+Vector3(front+facing*.15,1.15,mid),Vector3(.05,.54,.72),"SANDANG" if kind=="fashion" else "BUKA",secondary,Color("#3a392d"),.005,PI/2 if front_east else -PI/2)
 	for z:float in [-.93,.93]:box_at(at+Vector3(front,1.15,z),Vector3(.25,2.3,.13),accent,true,"metal")
 	box_at(at+Vector3(front,2.42,0),Vector3(.20,.24,1.88),accent,true)
-	# Roadside marker stands in frontage, never blocks the sidewalk.
-	var sign_pos:=at+Vector3(front+facing*.48,0,size.y*.5-.5)
-	box_at(sign_pos+Vector3(0,1.44,0),Vector3(.15,2.88,.15),Color("#5e594c"),true,"metal")
-	box_at(sign_pos+Vector3(0,2.70,0),Vector3(.20,.48,.98),secondary)
-	board(sign_pos+Vector3(0,3.06,0),Vector3(.20,.63,1.1),title,accent,Color("#fff4dc"),.0055,PI/2 if front_east else -PI/2)
-	sign_at(sign_pos+Vector3(-facing*.112,3.06,0),title,Color("#fff4dc"),.003,-PI/2 if front_east else PI/2)
-	shop_signs[title]=sign_pos
+	# Interaction anchor is invisible; no duplicate sign over the fascia.
+	shop_signs[title]=at+Vector3(front+facing*.48,0,size.y*.5-.5)
 	# Display racks are positioned out of the central aisle.
 	for side:float in [-1,1]:
 		var rack:=at+Vector3(-facing*1.05,0,side*(size.y*.5-1.1))
