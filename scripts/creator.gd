@@ -9,6 +9,7 @@ var profile:Dictionary={"name":"Mahasiswa","gender":"male","skin":1,"hair":0,"ha
 var field:LineEdit
 var assignment:Label
 var gender_opt:OptionButton
+var face_opt:OptionButton
 var skin_opt:OptionButton
 var hair_opt:OptionButton
 var hair_color_opt:OptionButton
@@ -75,6 +76,7 @@ func _ready() -> void:
 	field.custom_minimum_size.y=41
 	box.add_child(field)
 	gender_opt=select_row(box,"Karakter",["Laki-laki","Perempuan"],0)
+	face_opt=select_row(box,"Bentuk wajah",["01 · Oval","02 · Ramping","03 · Lebar","04 · Kecil","05 · Tegas","06 · Bulat","07 · Ramping II","08 · Lebar II","09 · Oval II","10 · Natural","11 · Lebar III","12 · Ramping III","13 · Oval III","14 · Bulat II","15 · Oval IV","16 · Natural II","17 · Ramping IV","18 · Tegas II","19 · Oval V","20 · Lebar IV"],0)
 	skin_opt=select_row(box,"Warna kulit",["Terang","Sawo matang","Cokelat","Gelap"],1)
 	hair_opt=select_row(box,"Model rambut",["Pendek","Bergelombang","Panjang","Sanggul","Hijab","Topi"],0)
 	hair_color_opt=select_row(box,"Warna rambut",["Hitam","Cokelat gelap","Cokelat"],0)
@@ -169,7 +171,7 @@ func _ready() -> void:
 		hair_opt.select(2 if index==1 else 0)
 		update_preview()
 	)
-	for o in [skin_opt,hair_opt,hair_color_opt,shirt_opt,budget_opt]:
+	for o in [face_opt,skin_opt,hair_opt,hair_color_opt,shirt_opt,budget_opt]:
 		o.item_selected.connect(func(_index:int): update_preview())
 	root.hide()
 
@@ -200,6 +202,7 @@ func open(existing:Dictionary={}) -> void:
 		profile=existing.duplicate(true)
 	field.text="" if str(profile.get("name","Mahasiswa"))=="Mahasiswa" else str(profile.get("name","Mahasiswa"))
 	gender_opt.select(1 if str(profile.get("gender","male"))=="female" else 0)
+	face_opt.select(clampi(int(profile.get("face",0)),0,19))
 	skin_opt.select(clampi(int(profile.get("skin",1)),0,3))
 	hair_opt.select(clampi(int(profile.get("hair",0)),0,5))
 	hair_color_opt.select(clampi(int(profile.get("hair_color",0)),0,2))
@@ -218,6 +221,7 @@ func is_open() -> bool:
 
 func update_preview() -> void:
 	profile["gender"]="female" if gender_opt.selected==1 else "male"
+	profile["face"]=face_opt.selected
 	profile["skin"]=skin_opt.selected
 	profile["hair"]=hair_opt.selected
 	profile["hair_color"]=hair_color_opt.selected
