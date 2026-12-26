@@ -974,7 +974,7 @@ func show_daily()->void:
 	for goal:Dictionary in DAILY_LIFE.daily(day):
 		var key:String=str(goal["id"])
 		var status:int=int(daily_progress.get(key,0))
-		var state:String=["Belum","Selesai · ambil bonus","Bonus diterima"][status]
+		var state:String=str(["Belum","Selesai · ambil bonus","Bonus diterima"][status])
 		lines.append(str(goal["title"])+" — "+state+"\n"+str(goal["hint"]))
 		if status==1:choices.append(opt("Ambil bonus · "+str(goal["title"]),"daily_claim_"+key))
 	choices.append(opt("Kembali ke agenda","agenda"))
