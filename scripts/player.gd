@@ -51,7 +51,9 @@ func _physics_process(delta: float) -> void:
 		input_vec += stick + external_move
 		input_vec = input_vec.limit_length(1.0)
 	var movement := Vector3(input_vec.x, 0, input_vec.y).rotated(Vector3.UP, camera_yaw)
-	var speed: float = 3.05 if not Input.is_physical_key_pressed(KEY_SHIFT) else 4.75
+	# Full joystick deflection also runs on touch devices.
+	var running:bool=Input.is_physical_key_pressed(KEY_SHIFT) or stick.length()>.92
+	var speed: float = 4.75 if running else 3.05
 	speed*=need_speed*weather_speed*(.89 if holding_book else 1.0)
 	var accel:float=13.0 if movement.length()>0.05 else 17.0
 	if locked:
