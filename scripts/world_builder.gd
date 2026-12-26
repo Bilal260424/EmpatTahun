@@ -282,10 +282,7 @@ func build_horizon()->void:
 	for z:float in [-70,70]:
 		for x in range(-40,41,13):
 			sphere_at(Vector3(float(x),2.9,z),Vector3(24,12,21),Color("#92a696"))
-	cloud_root=Node3D.new();cloud_root.name="CloudBanks";target_root.add_child(cloud_root)
-	for i in range(7):
-		var at:=Vector3(-40.0+float(i)*15,15.0+float(i%3)*2,-53.0+float(i%2)*92.0)
-		for j in range(3):sphere_at(at+Vector3(float(j)*3.6,0,0),Vector3(9,2.1,5),Color("#f4ead6"),cloud_root)
+	# Sky is rendered by DayAtmosphere; avoid floating low-poly cloud blobs.
 
 func build_campus()->void:
 	var cx:float=CAMPUS_CENTER
