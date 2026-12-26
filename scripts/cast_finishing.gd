@@ -9,6 +9,7 @@ static func oval(parent:Node3D, pos:Vector3, size:Vector3, color:Color, tilt:flo
 	mesh.radial_segments=16
 	mesh.rings=8
 	var node:=MeshInstance3D.new()
+	node.add_to_group("cast_finishing_detail")
 	node.mesh=mesh
 	node.position=pos
 	node.scale=size
