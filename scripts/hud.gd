@@ -296,7 +296,7 @@ func set_prompt(value: String) -> void:
 func show_dialog(title_text: String, body_text: String, choices: Array, dismissible:bool=true) -> void:
 	dialog_dismissible=dismissible
 	var previous_scroll:int=dialog_scroll.scroll_vertical if overlay.visible and dialog_title.text==title_text else 0
-	var portraits:Dictionary={"Ibu Chaca":"chaca","Nara":"nara","Reza":"reza","Nisa":"nisa","Dr. Maya":"maya","Dika":"dika"}
+	var portraits:Dictionary={"Ibu Chaca":"chaca","Nara":"nara","Reza":"reza","Nisa":"nisa","Dika":"dika","Sela":"sela","Dr. Maya":"maya","Pak Arga":"arga","Kak Fikri":"fikri","Bu Ratna":"ratna","Abah Toto":"alim","Mas Bimo":"bimo","Mbak Ayu":"ayu","Ibu Sopi":"andi","Kak Uni":"uni","Pak Tono":"tono","Pak Eko":"eko","Rina":"rina","Galih":"galih"}
 	var portrait_id:String=str(portraits.get(title_text,""))
 	dialog_portrait.visible=not portrait_id.is_empty()
 	dialog_portrait.texture=load("res://assets/portraits/"+portrait_id+".svg") as Texture2D if not portrait_id.is_empty() else null
