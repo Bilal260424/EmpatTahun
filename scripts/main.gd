@@ -66,6 +66,9 @@ func _notification(what:int)->void:
 func backup_existing_save()->void:
 	var old_path:String=existing_save_path()
 	if old_path=="" or not FileAccess.file_exists(old_path):return
+	var checked:Dictionary=SAVE_MANAGER.read_first_valid([old_path])
+	if not bool(checked.get("ok",false)):return
+	# A new game must not replace an existing valid backup with an invalid save.
 	DirAccess.copy_absolute(ProjectSettings.globalize_path(old_path),ProjectSettings.globalize_path(SAVE_PATH+".bak"))
 
 func _ready() -> void:
