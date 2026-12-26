@@ -221,6 +221,15 @@ func retail(at:Vector3,size:Vector2,title:String,accent:Color,secondary:Color,fr
 		board(at+Vector3(front+facing*.15,1.15,mid),Vector3(.05,.54,.72),"SANDANG" if kind=="fashion" else "BUKA",secondary,Color("#3a392d"),.005,PI/2 if front_east else -PI/2)
 	for z:float in [-.93,.93]:box_at(at+Vector3(front,1.15,z),Vector3(.25,2.3,.13),accent,true,"metal")
 	box_at(at+Vector3(front,2.42,0),Vector3(.20,.24,1.88),accent,true)
+	# Inset shop identity: narrow awning seams and a threshold, never a second sign.
+	for k in range(9):
+		var z:float=-size.y*.46+float(k)*size.y*.115
+		box_at(at+Vector3(front+facing*.48,2.548,z),Vector3(.91,.012,.022),secondary,false,"metal")
+	box_at(at+Vector3(front+facing*.20,.065,0),Vector3(.43,.10,1.70),Color("#a69c88"),false,"paver")
+	# Window display shelves sit behind the glass, below the sightline.
+	for side:float in [-1,1]:
+		var mid:float=side*(size.y*.25+.45)
+		box_at(at+Vector3(front+facing*.15,.64,mid),Vector3(.14,.07,.78),Color("#b2a28a"),false,"wood")
 	# Interaction anchor is invisible; no duplicate sign over the fascia.
 	shop_signs[title]=at+Vector3(front+facing*.48,0,size.y*.5-.5)
 	# Display racks are positioned out of the central aisle.
