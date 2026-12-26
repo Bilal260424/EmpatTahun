@@ -196,6 +196,7 @@ func build_street() -> void:
 	marks["campus_gate"]=Vector3(-4.10,0,-33.3)
 	build_neighborhood_details()
 	build_babakan_life()
+	neighborhood_guide()
 	build_horizon()
 
 func retail(at:Vector3,size:Vector2,title:String,accent:Color,secondary:Color,front_east:bool,kind:String)->void:
@@ -1091,3 +1092,14 @@ func dorm_life(id:String,cx:float)->void:
 	board(Vector3(cx+5.46,1.65,2.6),Vector3(.08,.74,1.25),"RUANG BERSAMA",dark,paper,.004,-PI/2)
 	box_at(Vector3(cx+4.9,1.19,1.25),Vector3(.44,.14,.42),Color("#81947b"))
 	box_at(Vector3(cx+3.3,.75,2.0),Vector3(.30,.06,.42),paper)
+
+# A physical wayfinding board at the kos entrance. No teleport: directions
+# refer to the actual street layout and the player can walk there.
+func neighborhood_guide()->void:
+	var p:=Vector3(-6.05,0,16.1)
+	var timber:=Color("#70533d")
+	for z:float in [-.58,.58]:
+		box_at(p+Vector3(0,.70,z),Vector3(.09,1.40,.09),timber,true,"wood")
+	board(p+Vector3(.04,1.48,0),Vector3(.13,.55,1.45),"PETA BABAKAN",Color("#49665b"),Color("#f4e6c6"),.005,PI/2)
+	box_at(p+Vector3(0,1.81,0),Vector3(.42,.08,1.58),Color("#8d6044"),false,"metal")
+	marks["district_guide"]=Vector3(-5.45,0,16.1)
