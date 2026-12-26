@@ -1,7 +1,7 @@
 extends RefCounted
 ## Optional daily activities. Progress is earned by playing, never by opening menus.
 const GOALS: Array[Dictionary] = [
-	{"id":"social","title":"Sapa teman kos","hint":"Ngobrol dengan penghuni Kos Bone."},
+	{"id":"social","title":"Sapa kenalan","hint":"Ngobrol dengan salah satu warga atau teman kos."},
 	{"id":"study","title":"Waktu belajar","hint":"Baca panduan di meja kamar atau ikuti latihan PKU."},
 	{"id":"food","title":"Isi tenaga","hint":"Beli makanan di warung atau kedai."},
 	{"id":"work","title":"Bantu warung","hint":"Selesaikan satu shift di Warteg Ratna."}
