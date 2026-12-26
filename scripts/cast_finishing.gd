@@ -20,7 +20,7 @@ static func oval(parent:Node3D, pos:Vector3, size:Vector3, color:Color, tilt:flo
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(node)
 
-static func attach(head:Node3D, variant:int, hair:Color, hero:bool)->void:
+static func attach(head:Node3D, variant:int, hair:Color, hero:bool, style:int)->void:
 	if hero:
 		# Chaca: side-parted swept fringe, small gold drop earrings.
 		oval(head,Vector3(-.060,.302,-.080),Vector3(.070,.038,.038),hair,-.36)
@@ -31,7 +31,6 @@ static func attach(head:Node3D, variant:int, hair:Color, hero:bool)->void:
 		return
 	# Distinct parting and temples for the rest of the cast; avoid adding
 	# hair over hijabs or caps.
-	var style:int=int(variant)%6
 	if style==4 or style==5:return
 	var side:float=1.0 if variant%2==0 else -1.0
 	oval(head,Vector3(side*.052,.308,-.081),Vector3(.073,.031,.037),hair,side*.28)
