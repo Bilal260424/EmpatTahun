@@ -138,7 +138,7 @@ func spawn_npcs() -> void:
 		schedule(720,Vector3(5.62,0,4.65),"Jam makan siang"),
 		schedule(960,Vector3(5.62,0,4.2),"Melayani")
 	],"outside","female",4)
-	spawn("alim","Pak Alim","Penjaga warung",Color("#b39b64"),[
+	spawn("alim","Abah Toto","Pemilik Warung Abah Toto",Color("#b39b64"),[
 		schedule(0,Vector3(5.68,0,-4.2),"Menjaga warung"),
 		schedule(660,Vector3(5.70,0,-3.75),"Menata stok"),
 		schedule(900,Vector3(5.68,0,-4.2),"Melayani")
@@ -444,11 +444,11 @@ func interact(id:String)->void:
 				var ratna_choices:Array=[opt("Pilih nasi, lauk & minuman","meal_menu"),opt("Tanya pekerjaan · Rp35.000/shift","work_offer",not can_work()),opt("Ngobrol · 10 menit","social_ratna"),opt("Pamit","close")]
 				if emergency:ratna_choices.insert(0,opt("Minta bantuan makan darurat","emergency_meal"))
 				dialog("Warteg Ratna",welcome,ratna_choices)
-		"alim":dialog("Pak Alim",personal_line(id),[opt("Belanja","shop_madura"),opt("Ngobrol · 10 menit","social_alim"),opt("Pamit","close")])
+		"alim":dialog("Abah Toto",personal_line(id),[opt("Belanja","shop_madura"),opt("Ngobrol · 10 menit","social_alim"),opt("Pamit","close")])
 		"bimo":
 			if minute>=540 and minute<1200:dialog("Mas Bimo",personal_line(id),[opt("Belanja elektronik","shop_electronics"),opt("Ngobrol · 10 menit","social_bimo"),opt("Pamit","close")])
 			else:dialog("Bimo Elektronik","Toko buka pukul 09.00–20.00.",[opt("Baik","close")])
-		"kiosk":dialog("Kios Jajan","Pisang goreng hangat. Lima ribu satu porsi.",[opt("Beli jajanan · Rp5.000","snack",cash<5000 or minute<480 or minute>=1200),opt("Pamit","close")])
+		"kiosk":dialog("Gorengan Ibu Sopi","Pisang goreng hangat. Lima ribu satu porsi.",[opt("Beli jajanan · Rp5.000","snack",cash<5000 or minute<480 or minute>=1200),opt("Pamit","close")])
 		"nara":
 			var speech:String="Hai, aku Nara. Kamu mahasiswa baru juga? Jalan ke kampus mana, ya?" if friend_count==0 else "Eh, "+str(profile["name"])+"! Orientasi sebentar lagi, nih."
 			dialog("Nara",speech,[opt("Ngobrol · 10 menit","talk_nara"),opt("Sampai nanti","close")])
@@ -711,7 +711,7 @@ func show_cart()->void:
 	var catalog:Dictionary=StudentEconomy.FOOD if meal else StudentEconomy.GOODS
 	var info:Dictionary=StudentEconomy.total(cart,catalog)
 	var choices:Array=[]
-	var title:String="Warteg Ratna — Pilih menu" if meal else ("Warung Madura" if cart_store=="madura" else ("Bimo Elektronik" if cart_store=="electronics" else ("Indoapril" if cart_store=="indoapril" else "Alfamada")))
+	var title:String="Warteg Ratna — Pilih menu" if meal else ("Warung Abah Toto" if cart_store=="madura" else ("Bimo Elektronik" if cart_store=="electronics" else ("Indoapril" if cart_store=="indoapril" else "Alfamada")))
 	var body:String="Keranjang: %d item · Rp%s / Rp%s" % [info["count"],hud.money_text(info["price"]),hud.money_text(cash)]
 	if meal:body+="
 Kenyang +%d · Hidrasi +%d. Ketuk untuk pilih/batal." % [info["food"],info["water"]]
@@ -884,7 +884,7 @@ func wear_clothing(key:String)->void:
 	show_wardrobe()
 
 const STALLS:Dictionary={
-	"kiosk":{"name":"Gorengan Andi","item":"Pisang goreng","price":5000,"food":18,"water":0,"npc":"andi"},
+	"kiosk":{"name":"Gorengan Ibu Sopi","item":"Pisang goreng","price":5000,"food":18,"water":0,"npc":"andi"},
 	"coffee":{"name":"Kopi Uni","item":"Kopi susu","price":10000,"food":8,"water":18,"npc":"uni"},
 	"fruit":{"name":"Buah Tono","item":"Buah potong","price":8000,"food":17,"water":23,"npc":"tono"},
 	"bakso":{"name":"Bakso Eko","item":"Bakso satu mangkuk","price":12000,"food":40,"water":12,"npc":"eko"},

@@ -164,7 +164,12 @@ func _ready() -> void:
 	var cap:=label("Geser untuk memutar model",14,Color("#c4d0c2"))
 	cap.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	right.add_child(cap)
-	for o in [gender_opt,skin_opt,hair_opt,hair_color_opt,shirt_opt,budget_opt]:
+	gender_opt.item_selected.connect(func(index:int):
+		# Distinct starting silhouette; the player can still change hair.
+		hair_opt.select(2 if index==1 else 0)
+		update_preview()
+	)
+	for o in [skin_opt,hair_opt,hair_color_opt,shirt_opt,budget_opt]:
 		o.item_selected.connect(func(_index:int): update_preview())
 	root.hide()
 

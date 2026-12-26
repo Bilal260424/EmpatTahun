@@ -94,7 +94,7 @@ func build_street() -> void:
 	# Each commercial building has its own frontage, color and merchandise.
 	shop(Vector3(8.8,0,4.2),Vector2(6.4,6.0),Color("#e4ccad"),"WARTEG RATNA",Color("#916a32"),true)
 	named_buildings["warteg"]=Vector3(8.8,0,4.2)
-	shop(Vector3(8.8,0,-4.2),Vector2(6.4,5.5),Color("#deceb3"),"WARUNG MADURA",Color("#795637"),false)
+	shop(Vector3(8.8,0,-4.2),Vector2(6.4,5.5),Color("#deceb3"),"WARUNG ABAH TOTO",Color("#795637"),false)
 	named_buildings["madura"]=Vector3(8.8,0,-4.2)
 	retail(Vector3(9.0,0,14.25),Vector2(7.0,6.7),"INDOAPRIL",Color("#b32e2e"),Color("#ecc34d"),false,"grocery")
 	named_buildings["indoapril"]=Vector3(9,0,14.25)
@@ -108,7 +108,7 @@ func build_street() -> void:
 	shop(Vector3(8.7,0,-24.5),Vector2(6.4,5.6),Color("#d4ccb5"),"BIMO ELEKTRONIK",Color("#395c79"),false,true)
 	named_buildings["electronics"]=Vector3(8.7,0,-24.5)
 	# A continuous hawker row (the kiosks share a covered strip, not isolated carts).
-	var stall_names:Array[String]=["GOR. ANDI","KOPI UNI","BUAH TONO","BAKSO EKO"]
+	var stall_names:Array[String]=["GORENGAN IBU SOPI","KOPI UNI","BUAH TONO","BAKSO EKO"]
 	var stall_styles:Array[String]=["fried","coffee","fruit","soup"]
 	var stall_colors:Array[Color]=[Color("#b56c34"),Color("#54725a"),Color("#bd8e36"),Color("#8c4b33")]
 	box_at(Vector3(6.12,.02,-13.25),Vector3(2.0,.04,10.0),Color("#c4b18e"),false,"paver",4)
@@ -144,6 +144,12 @@ func build_street() -> void:
 	for z:float in [-27,-16,-5,7,18,29]:pole(Vector3(-5.20,0,z))
 	for i in range(5):
 		var zz:Array=[-27,-16,-5,7,18,29]
+		for offset:float in [-.16,.16]:
+			var a:=Vector3(-5.20+offset,3.48,zz[i])
+			var b:=Vector3(-5.20+offset,3.48,zz[i+1])
+			var mid:Vector3=(a+b)*.5-Vector3(0,.42,0)
+			rod(a,mid,.012,Color("#393a35"))
+			rod(mid,b,.012,Color("#393a35"))
 		rod(Vector3(-5.20,3.6,zz[i]),Vector3(-5.20,3.4,(zz[i]+zz[i+1])*.5),.012,Color("#373931"))
 		rod(Vector3(-5.20,3.4,(zz[i]+zz[i+1])*.5),Vector3(-5.20,3.6,zz[i+1]),.012,Color("#373931"))
 	for at:Vector3 in [Vector3(-19.8,0,22),Vector3(20.5,0,9.0),Vector3(-15.4,0,-20),Vector3(20.5,0,-18),Vector3(-7,0,34)]:
@@ -163,7 +169,7 @@ func build_street() -> void:
 		walker.position=Vector3(lane,0,-27.0+i*14.0)
 		var direction:float=1.0 if i%2==0 else -1.0
 		walker.rotation.y=PI if direction>0 else 0.0
-		add_box_collider(walker,Vector3(0,.86,0),Vector3(.45,1.72,.45),2)
+		# Ambient walkers do not block the sidewalk.
 		walkers.append({"node":walker,"direction":direction,"speed":1.05+(i%3)*.15})
 	# Academic zone connection (accessible from street, not a completed university map).
 	box_at(Vector3(-5.55,1.65,-34.2),Vector3(.19,3.3,.19),Color("#665746"),true,"metal")
@@ -174,6 +180,7 @@ func build_street() -> void:
 
 func retail(at:Vector3,size:Vector2,title:String,accent:Color,secondary:Color,front_east:bool,kind:String)->void:
 	var facing:float=1.0 if front_east else -1.0
+	at.x+=facing*.42
 	var front:float=facing*size.x*.5
 	# Ventilated flat roof and prominent double-color fascia. No borrowed logos.
 	box_at(at+Vector3(0,.055,0),Vector3(size.x,.10,size.y),Color("#d8cbb3"),false,"tile",2.5)
@@ -258,7 +265,7 @@ func build_horizon()->void:
 			var z:float=-58.0+float(i)*19
 			sphere_at(Vector3(side*(39.0+float(i%3)*6),3.3+float(i%3)*1.25,z),Vector3(24,11+float(i%3)*4,26),Color("#768d7a"))
 			box_at(Vector3(side*30.5,2.8+float(i%2),z*.79),Vector3(6.5,5.6+float(i%2)*2,7.9),Color("#acaa94"),false,"plaster")
-	for z:float in [-54,55]:
+	for z:float in [-70,70]:
 		for x in range(-40,41,13):
 			sphere_at(Vector3(float(x),2.9,z),Vector3(24,12,21),Color("#92a696"))
 	cloud_root=Node3D.new();cloud_root.name="CloudBanks";target_root.add_child(cloud_root)
@@ -622,8 +629,7 @@ func update_traffic(delta:float,minute:int,player_at:Vector3,active:bool) -> voi
 		var item:Dictionary=walkers[i]
 		var walker:ActorVisual=item["node"]
 		walker.visible=i<2 if reduced_detail else (busy or i<2)
-		for child in walker.get_children():
-			if child is StaticBody3D:child.collision_layer=2 if walker.visible else 0
+		
 		if not walker.visible:continue
 		var direction:float=item["direction"]
 		var speed:float=item["speed"]
