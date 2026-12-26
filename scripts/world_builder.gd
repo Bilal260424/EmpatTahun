@@ -336,6 +336,10 @@ func build_dorm(id:String,cx:float,wall:Color) -> void:
 			box_at(Vector3(cx+x,2.43,z),Vector3(.18,.74,2.7),wall,true,"plaster")
 	for side:float in [-1.0,1.0]:
 		box_at(Vector3(cx+side*3.45,1.4,0),Vector3(4.3,2.8,.18),wall,true,"plaster",2.0)
+	# Wall-mounted room identity kits; high above furniture and outside door swings.
+	for z:float in [-2.7,2.7]:
+		room_wall_kit(Vector3(cx-5.48,0,z),true,id=="female")
+	room_wall_kit(Vector3(cx+5.48,0,2.65),false,id=="female")
 	# Player room at west/south; other rooms and common areas furnished.
 	for z:float in [-2.7,2.7]:
 		bed(Vector3(cx-4.72,0,z+0.45),Color("#758f8b") if id=="male" else Color("#b78c86"))
@@ -811,3 +815,24 @@ func parking_mark(at:Vector3)->void:
 	# Flush paint, not collision geometry.
 	for z:float in [-.75,.75]:
 		box_at(at+Vector3(0,.018,z),Vector3(.85,.012,.045),Color("#e0d3b5"))
+
+# Reusable wall-mounted room kit. The wall is at x=at.x; inward points into room.
+func room_wall_kit(at:Vector3,inward_east:bool,rose:bool)->void:
+	var facing:float=1.0 if inward_east else -1.0
+	var timber:=Color("#99795a")
+	var paper:=Color("#e9ddc0")
+	var accent:=Color("#a77972") if rose else Color("#6b8984")
+	# Shelf above head height; bracket and books have separate depth layers.
+	box_at(at+Vector3(facing*.15,2.14,0),Vector3(.34,.065,1.35),timber,false,"wood")
+	for z:float in [-.48,.48]:
+		box_at(at+Vector3(facing*.09,2.04,z),Vector3(.18,.17,.045),Color("#6e6253"))
+	for i:int in range(5):
+		var z:float=-.43+float(i)*.12
+		var height:float=.19+float(i%3)*.035
+		box_at(at+Vector3(facing*.16,2.175+height*.5,z),Vector3(.20,height,.085),[accent,Color("#b18b54"),Color("#777b86")][i%3])
+	# Framed print with abstract botanical motif; no text or floating labels.
+	box_at(at+Vector3(facing*.035,1.55,0),Vector3(.07,.62,.76),timber)
+	box_at(at+Vector3(facing*.078,1.55,0),Vector3(.018,.51,.65),paper)
+	box_at(at+Vector3(facing*.091,1.51,0),Vector3(.012,.29,.025),accent)
+	for z:float in [-.12,.12]:
+		box_at(at+Vector3(facing*.095,1.60,z),Vector3(.012,.12,.13),accent)
