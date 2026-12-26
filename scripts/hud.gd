@@ -167,7 +167,7 @@ func _ready() -> void:
 	contents.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	contents.add_theme_constant_override("separation",16)
 	dialog_scroll.add_child(contents)
-	dialog_text = _label("",22,Color("#eee8da"))
+	dialog_text = _label("",25,Color("#eee8da"))
 	dialog_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dialog_text.size_flags_vertical = Control.SIZE_FILL
 	contents.add_child(dialog_text)
