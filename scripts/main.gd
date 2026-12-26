@@ -318,11 +318,6 @@ func target_label(id:String)->String:
 	if id.begins_with("bed_"):return "Gunakan tempat tidur"
 	if id.begins_with("desk_"):return "Letakkan buku di meja" if carrying else "Belajar di meja"
 	if id.begins_with("lounge_"):return "Bersantai di ruang bersama"
-	if id=="district_guide":
-		dialog("Peta Babakan","Dari Kos Bone, jalan utama membentang ke arah kampus.\n\nKe utara: Alfamada, Sela Sandang, Bimo Elektronik, lalu gerbang Institut Buitenzorg.\n\nDi seberang kos: Warteg Ratna dan Warung Abah Toto. Deretan gerobak berada di sisi yang sama.\n\nKe selatan: Indoapril.\n\nBangunan kos putra dan putri berada di halaman yang sama.",[opt("Tutup","close")]);return
-	if id.begins_with("counter_"):
-		var counters:Dictionary={"counter_warteg":"ratna","counter_warung":"alim","counter_electronics":"bimo","counter_alfamada":"alfamada","counter_indoapril":"indoapril","counter_fashion":"clothing"}
-		if counters.has(id):interact(str(counters[id]));return
 	if id=="district_guide":return "Baca peta Babakan"
 	if id.begins_with("counter_"):return "Lihat layanan toko"
 	if id=="water_station":return "Minum air gratis"
@@ -388,6 +383,11 @@ func try_enter(id:String)->void:
 		hud.show_toast("Kos Bone · "+building_name())
 
 func interact(id:String)->void:
+	if id=="district_guide":
+		dialog("Peta Babakan","Dari Kos Bone, jalan utama membentang ke arah kampus.\n\nKe utara: Alfamada, Sela Sandang, Bimo Elektronik, lalu gerbang Institut Buitenzorg.\n\nDi seberang kos: Warteg Ratna dan Warung Abah Toto. Deretan gerobak berada di sisi yang sama.\n\nKe selatan: Indoapril.\n\nBangunan kos putra dan putri berada di halaman yang sama.",[opt("Tutup","close")]);return
+	if id.begins_with("counter_"):
+		var counters:Dictionary={"counter_warteg":"ratna","counter_warung":"alim","counter_electronics":"bimo","counter_alfamada":"alfamada","counter_indoapril":"indoapril","counter_fashion":"clothing"}
+		if counters.has(id):interact(str(counters[id]));return
 	dialog_npc=id if npcs.has(id) else ""
 	if npcs.has(id):meet_npc(id)
 	if id=="campus_gate" and zone=="outside":
