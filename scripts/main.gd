@@ -900,9 +900,9 @@ func show_project_board()->void:
 			body+="Selesaikan pengenalan kos dahulu."
 		else:
 			body+="Pilih satu kontribusi proyek. 30 menit · energi -8. Tidak wajib."
-			choices.append(opt("Riset · poin akademik +15","project_study"))
-			choices.append(opt("Operasional · honor Rp12.000","project_work"))
-			choices.append(opt("Kolaborasi · relasi Nara +8","project_social"))
+			choices.append(opt(SEMESTER.project_title(w,"study")+" · akademik +15","project_study"))
+			choices.append(opt(SEMESTER.project_title(w,"work")+" · honor Rp12.000","project_work"))
+			choices.append(opt(SEMESTER.project_title(w,"social")+" · relasi Nara +8","project_social"))
 	elif day>=SEMESTER.END_DAY:
 		body="Semester pertama selesai. Hasil tercatat di jurnal semester."
 	choices.append(opt("Jurnal semester","semester"))
