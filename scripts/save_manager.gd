@@ -18,7 +18,7 @@ static func validate(data:Dictionary)->bool:
 	var profile_data:Dictionary=data.get("profile",{})
 	for key in ["name","gender","outfit","budget"]:
 		if profile_data.has(key) and not profile_data[key] is String:return false
-	for key in ["skin","hair","hair_color","shirt"]:
+	for key in ["skin","hair","hair_color","shirt","face"]:
 		if profile_data.has(key) and not (profile_data[key] is int or profile_data[key] is float):return false
 	for key in ["inventory","wardrobe","decorations","roommate_memory","relations"]:
 		var values:Dictionary=data.get(key,{})
