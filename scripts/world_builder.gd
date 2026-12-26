@@ -233,6 +233,7 @@ func retail(at:Vector3,size:Vector2,title:String,accent:Color,secondary:Color,fr
 		box_at(at+Vector3(front+facing*.15,.64,mid),Vector3(.14,.07,.78),Color("#b2a28a"),false,"wood")
 	# Interaction anchor is invisible; no duplicate sign over the fascia.
 	shop_signs[title]=at+Vector3(front+facing*.48,0,size.y*.5-.5)
+	shop_identity(at,size,facing,kind)
 	# Display racks are positioned out of the central aisle.
 	for side:float in [-1,1]:
 		var rack:=at+Vector3(-facing*1.05,0,side*(size.y*.5-1.1))
@@ -388,6 +389,7 @@ func build_dorm(id:String,cx:float,wall:Color) -> void:
 	marks["lounge_"+id]=Vector3(cx+3.25,0,2.5)
 	marks["decor_"+id]=Vector3(cx-2.15,0,2.6)
 	build_decor(id,cx)
+	dorm_life(id,cx)
 
 func mat(color:Color,tex:String="",tiling:float=1.0) -> StandardMaterial3D:
 	var key:String=color.to_html()+"_"+tex+"_"+str(tiling)
@@ -542,6 +544,7 @@ func shop(at:Vector3,size:Vector2,color:Color,title:String,awning:Color,food:boo
 			for y:float in [.4,.95,1.45]:
 				for j in range(4):
 					box_at(at+Vector3(1.78,y,z-.5+j*.32),Vector3(.22,.24,.22),Color("#bf9e61") if j%2==0 else Color("#94a99a"))
+	shop_identity(at,size,-1.0,"warteg" if food else ("electronics" if electronics else "warung"))
 	if electronics:
 		# Compact display table with lamp, electronics boxes and a wall clock.
 		box_at(at+Vector3(.9,.63,1.4),Vector3(1.4,1.25,.68),Color("#89939a"),true,"metal")
@@ -1006,3 +1009,79 @@ func kos_roof_service(at:Vector3)->void:
 		var x:float=side*3.95
 		rod(at+Vector3(x,5.25,-3.65),at+Vector3(x,5.25,3.65),.055,c)
 		rod(at+Vector3(x,5.25,3.5),at+Vector3(x,.15,3.5),.045,c)
+
+# Interior dressing uses non-blocking detail meshes attached to existing furniture.
+# All floor-level furniture is already collidable; the central aisle stays clear.
+func shop_identity(at:Vector3,size:Vector2,facing:float,kind:String)->void:
+	var back:float=-facing*(size.x*.5-.16)
+	var ink:=Color("#404a45")
+	var paper:=Color("#eee1c2")
+	var wood:=Color("#96734e")
+	# Ceiling light strips and electrical conduit.
+	for z:float in [-size.y*.28,size.y*.28]:
+		box_at(at+Vector3(0,2.38,z),Vector3(1.15,.06,.18),Color("#eee8d4"))
+		box_at(at+Vector3(0,2.42,z),Vector3(1.28,.06,.23),ink)
+	if kind=="fashion":
+		# Full-length mirror and fitting-room curtain on the rear wall.
+		box_at(at+Vector3(back,1.23,0),Vector3(.08,2.05,1.05),wood,false,"wood")
+		box_at(at+Vector3(back+facing*.05,1.23,0),Vector3(.025,1.88,.89),Color("#9aafaa"))
+		for z:float in [-.58,.58]:
+			box_at(at+Vector3(back+facing*.06,1.23,z),Vector3(.07,2.05,.05),wood)
+		for i:int in range(6):
+			box_at(at+Vector3(back+facing*.08,1.32,1.15+float(i)*.12),Vector3(.08,1.55,.13),Color("#ad7c84") if i%2==0 else Color("#966d78"))
+	elif kind=="grocery" or kind=="warung":
+		# Rear-wall shelves, packaged staples and handwritten price strips.
+		for y:float in [.70,1.25,1.80]:
+			box_at(at+Vector3(back+facing*.16,y,0),Vector3(.35,.07,2.4),wood,false,"wood")
+			for j:int in range(8):
+				var colors:Array[Color]=[Color("#c49a55"),Color("#82966d"),Color("#b46d52"),Color("#d9cba4")]
+				box_at(at+Vector3(back+facing*.20,y+.17,-1.03+float(j)*.29),Vector3(.20,.27,.19),colors[j%4])
+		board(at+Vector3(back+facing*.08,2.12,0),Vector3(.06,.26,1.75),"SEMBAKO",ink,paper,.004,PI/2 if facing>0 else -PI/2)
+	elif kind=="warteg":
+		# Tiled splashback, menu board, steel pots and utensil rack.
+		box_at(at+Vector3(back,1.0,0),Vector3(.06,1.35,size.y-.35),Color("#c3c5ad"),false,"tile",2)
+		board(at+Vector3(back+facing*.06,1.98,0),Vector3(.07,.50,2.0),"MENU HARI INI",ink,paper,.005,PI/2 if facing>0 else -PI/2)
+		for z:float in [-1.5,0,1.5]:
+			var p:=at+Vector3(back+facing*.40,.92,z)
+			cylinder_at(p,.23,.30,Color("#818b86"))
+			cylinder_at(p+Vector3(0,.17,0),.25,.045,Color("#a9b0a4"))
+			cylinder_at(p+Vector3(0,.21,0),.06,.05,ink)
+	elif kind=="electronics":
+		for z:float in [-1.4,0,1.4]:
+			box_at(at+Vector3(back+facing*.09,1.60,z),Vector3(.12,.73,1.05),ink)
+			box_at(at+Vector3(back+facing*.16,1.60,z),Vector3(.025,.60,.92),Color("#547c8b"))
+			box_at(at+Vector3(back+facing*.13,.95,z),Vector3(.25,.08,.62),Color("#a6a69b"))
+		board(at+Vector3(back+facing*.07,2.15,0),Vector3(.06,.25,2.2),"SERVIS • AKSESORI",ink,paper,.004,-PI/2)
+	# Small counter sign and overhead lighting are visible from the entrance.
+	if kind!="warteg":
+		box_at(at+Vector3(back+facing*.06,.28,0),Vector3(.10,.38,1.7),wood,false,"wood")
+
+func dorm_life(id:String,cx:float)->void:
+	var wood:=Color("#94704f")
+	var dark:=Color("#515b54")
+	var paper:=Color("#e6d7b7")
+	# Bedroom wall details: window frame, curtains, shelf, study lamp and books.
+	for z:float in [-2.7,2.7]:
+		var wall:=Vector3(cx-5.43,0,z)
+		box_at(wall+Vector3(0,1.65,0),Vector3(.10,1.15,1.45),wood,false,"wood")
+		box_at(wall+Vector3(.065,1.65,0),Vector3(.04,.98,1.27),Color("#88a4a3"))
+		box_at(wall+Vector3(.09,1.65,0),Vector3(.04,1.0,.055),paper)
+		box_at(wall+Vector3(.10,1.65,0),Vector3(.04,.05,1.30),paper)
+		for side:float in [-1,1]:
+			box_at(wall+Vector3(.11,1.65,side*.61),Vector3(.08,1.05,.17),Color("#b5a185") if id=="male" else Color("#c09a8b"))
+		box_at(wall+Vector3(.15,1.05,0),Vector3(.34,.09,1.55),wood,false,"wood")
+		var deskpos:=Vector3(cx-3.3,0,z-1.1)
+		# Desk accessories sit above the desktop, not in the walking path.
+		for j:int in range(3):
+			box_at(deskpos+Vector3(-.24+float(j)*.14,.88,-.12),Vector3(.11,.20,.19),[Color("#a06d55"),Color("#607d74"),Color("#d1b37a")][j])
+		cylinder_at(deskpos+Vector3(.23,.86,-.13),.12,.06,dark)
+		rod(deskpos+Vector3(.23,.88,-.13),deskpos+Vector3(.23,1.22,-.13),.018,dark)
+		cylinder_at(deskpos+Vector3(.23,1.23,-.13),.13,.09,Color("#d6bb82"))
+		# Wall shelf with stacked notebooks.
+		box_at(wall+Vector3(.20,2.25,0),Vector3(.35,.07,1.4),wood,false,"wood")
+		for j:int in range(5):
+			box_at(wall+Vector3(.20,2.40,-.45+float(j)*.20),Vector3(.18,.24,.13),Color("#7b8c75") if j%2==0 else Color("#b88363"))
+	# Common room: noticeboard, calendar, cups and laundry supplies.
+	board(Vector3(cx+5.46,1.65,2.6),Vector3(.08,.74,1.25),"RUANG BERSAMA",dark,paper,.004,-PI/2)
+	box_at(Vector3(cx+4.9,1.19,1.25),Vector3(.44,.14,.42),Color("#81947b"))
+	box_at(Vector3(cx+3.3,.75,2.0),Vector3(.30,.06,.42),paper)
