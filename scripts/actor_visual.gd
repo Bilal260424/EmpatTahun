@@ -35,7 +35,7 @@ func apply_profile(profile:Dictionary,backpack:bool=true) -> void:
 	var hair_i:int=clampi(int(profile.get("hair_color",0)),0,HAIRS.size()-1)
 	var outfit:String=str(profile.get("outfit","tee"))
 	var color:Color=SHIRTS[shirt_i] if outfit=="tee" or not StudentLife.CLOTHES.has(outfit) else Color(StudentLife.CLOTHES[outfit]["color"])
-	setup(color,Color("#343d49"),SKINS[skin_i],HAIRS[hair_i],backpack,str(profile.get("gender","male")),clampi(int(profile.get("hair",0)),0,5),0,{"outfit":str(profile.get("outfit","tee")),"accessories":[]})
+	setup(color,Color("#343d49"),SKINS[skin_i],HAIRS[hair_i],backpack,str(profile.get("gender","male")),clampi(int(profile.get("hair",0)),0,5),clampi(int(profile.get("face",0)),0,19),{"outfit":str(profile.get("outfit","tee")),"accessories":[]})
 
 func _construct(profile:Dictionary) -> void:
 	if is_instance_valid(model):
