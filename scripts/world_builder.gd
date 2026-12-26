@@ -342,6 +342,10 @@ func build_dorm(id:String,cx:float,wall:Color) -> void:
 		bed(Vector3(cx-4.72,0,z+0.45),Color("#758f8b") if id=="male" else Color("#b78c86"))
 		desk(Vector3(cx-3.3,0,z-1.1))
 		box_at(Vector3(cx-4.85,.80,z-1.15),Vector3(.80,1.6,.70),Color("#bd9b78"),true,"wood")
+		# Wardrobe panels and pulls face into the room.
+		for dz:float in [-.17,.17]:
+			box_at(Vector3(cx-4.44,.86,z-1.15+dz),Vector3(.035,1.38,.30),Color("#a98969"),false,"wood")
+			box_at(Vector3(cx-4.40,.91,z-1.15+dz*.28),Vector3(.055,.17,.035),Color("#d8c79f"))
 	bed(Vector3(cx+4.65,0,-2.5),Color("#8493a3"))
 	desk(Vector3(cx+3.05,0,-3.6))
 	# Shared lounge and laundry corner.
@@ -549,7 +553,12 @@ func bed(at:Vector3,color:Color) -> void:
 	box_at(at+Vector3(0,.51,0),Vector3(.93,.20,1.84),Color("#e2ddd0"))
 	box_at(at+Vector3(0,.62,.20),Vector3(.94,.08,1.3),color)
 	box_at(at+Vector3(0,.66,-.64),Vector3(.70,.15,.39),Color("#e4dfd0"))
-	box_at(at+Vector3(0,.60,-.96),Vector3(.98,1.08,.09),Color("#b19a77"),false,"wood")
+	# Folded blanket hem, pillow seam, and framed headboard.
+	box_at(at+Vector3(0,.67,-.96),Vector3(.98,.85,.09),Color("#b19a77"),false,"wood")
+	box_at(at+Vector3(0,.665,-.30),Vector3(.92,.025,.16),color.lightened(.16))
+	box_at(at+Vector3(0,.75,-.64),Vector3(.63,.025,.31),Color("#eee6d6"))
+	for x:float in [-.44,.44]:
+		box_at(at+Vector3(x,.65,-.90),Vector3(.055,.82,.055),Color("#806b53"),false,"wood")
 
 func desk(at:Vector3) -> void:
 	box_at(at+Vector3(0,.77,0),Vector3(1.20,.12,.70),Color("#ad9472"),true,"wood")
@@ -557,6 +566,12 @@ func desk(at:Vector3) -> void:
 		for z:float in [-.25,.25]: box_at(at+Vector3(x,.36,z),Vector3(.09,.72,.09),Color("#877358"))
 	box_at(at+Vector3(0,.84,-.08),Vector3(.34,.045,.25),Color("#727f83"))
 	box_at(at+Vector3(0,1.00,-.21),Vector3(.34,.28,.035),Color("#4d5a61"))
+	# Keyboard, notebook and pencil cup are small non-blocking props.
+	box_at(at+Vector3(0,.866,-.07),Vector3(.27,.012,.12),Color("#454f52"))
+	box_at(at+Vector3(.40,.845,.10),Vector3(.22,.035,.29),Color("#d9c9a5"))
+	cylinder_at(at+Vector3(-.43,.93,-.15),.075,.19,Color("#7b8b79"))
+	for x:float in [-.46,-.42,-.39]:
+		box_at(at+Vector3(x,1.07,-.15),Vector3(.014,.19,.014),Color("#a86c44"))
 
 func bench(at:Vector3,sideways:bool=false) -> void:
 	var size:Vector3=Vector3(.40,.11,1.3) if sideways else Vector3(1.3,.11,.4)
