@@ -10,6 +10,7 @@ var idle_clock:float=0.0
 var current_profile:Dictionary={}
 var face:Dictionary={}
 var face_rest:Dictionary={}
+var face_original:Dictionary={}
 var face_variant:int=0
 var carrying:bool=false
 var garment_key:String="tee"
@@ -40,7 +41,7 @@ func _construct(profile:Dictionary) -> void:
 	if is_instance_valid(model):
 		remove_child(model)
 		model.queue_free()
-	pivots.clear();face.clear();face_rest.clear();visible_garment_groups=0
+	pivots.clear();face.clear();face_rest.clear();face_original.clear();visible_garment_groups=0
 	garment_key=str(profile.get("outfit","tee"))
 	if garment_key not in OUTFITS:garment_key="tee"
 	var gender:String=str(profile.get("gender","male"))
@@ -76,6 +77,7 @@ func _style_node(n:Node,profile:Dictionary,cache:Dictionary) -> void:
 			if nn.begins_with(part):
 				face[part]=n
 				face_rest[part]={"position":n.position,"scale":n.scale,"rotation":n.rotation}
+				face_original[part]=face_rest[part].duplicate()
 		for i in n.mesh.get_surface_count():
 			var base:Material=n.mesh.surface_get_material(i)
 			if base is StandardMaterial3D:
@@ -106,7 +108,7 @@ func set_face_variant(value:int)->void:
 		pivots["HeadPivot"].scale=Vector3(face_width,1.0+(face_variant%3-1)*.035,1.0)
 	for key in face:
 		var n:Node3D=face[key]
-		var rest:Dictionary=face_rest[key]
+		var rest:Dictionary=face_original[key]
 		n.position=rest["position"]
 		n.scale=rest["scale"]
 		if key.begins_with("Eye") or key.begins_with("Iris"):
