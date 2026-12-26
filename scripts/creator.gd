@@ -31,16 +31,16 @@ func _ready() -> void:
 	for type_name:String in ["Button","OptionButton","LineEdit"]:
 		for state:String in ["normal","hover","pressed","focus"]:
 			var style:=StyleBoxFlat.new()
-			style.bg_color=Color("#8d6245") if state=="normal" else Color("#ae7953")
+			style.bg_color=Color("#405c55") if state=="normal" else Color("#597a6d")
 			style.set_corner_radius_all(7)
 			style.set_border_width_all(1)
-			style.border_color=Color("#b99c76")
+			style.border_color=Color("#829080")
 			for edge:int in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:style.set_content_margin(edge,8)
 			theme.set_stylebox(state,type_name,style)
 		theme.set_color("font_color",type_name,Color("#f3e9d4"))
 	root.theme=theme
 	var bg:=ColorRect.new()
-	bg.color=Color("#352e27")
+	bg.color=Color("#192b2a")
 	root.add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var margin:=MarginContainer.new()
@@ -53,7 +53,7 @@ func _ready() -> void:
 	card=PanelContainer.new()
 	card.custom_minimum_size.x=485
 	var panel_style:=StyleBoxFlat.new()
-	panel_style.bg_color=Color("#493b30")
+	panel_style.bg_color=Color("#263b37")
 	panel_style.set_corner_radius_all(13)
 	for s:int in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:panel_style.set_content_margin(s,22)
 	card.add_theme_stylebox_override("panel",panel_style)
@@ -65,7 +65,7 @@ func _ready() -> void:
 	card.add_child(scroll)
 	box.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	scroll.add_child(box)
-	box.add_child(label("Buat karakter",32,Color("#f1dcae")))
+	box.add_child(label("Buat karakter",34,Color("#f3d29a")))
 	box.add_child(label("KOS BONE  ·  MAHASISWA BARU",15,Color("#c8cbb5")))
 	box.add_child(label("Nama panggilan",16))
 	field=LineEdit.new()
@@ -119,7 +119,7 @@ func _ready() -> void:
 	viewport.add_child(preview_root)
 	var e:=Environment.new()
 	e.background_mode=Environment.BG_COLOR
-	e.background_color=Color("#253b3d")
+	e.background_color=Color("#344d4a")
 	e.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color=Color("#d6e0d1")
 	e.ambient_light_energy=.62
@@ -142,7 +142,7 @@ func _ready() -> void:
 	plane.size=Vector2(8,8)
 	ground.mesh=plane
 	var gm:=StandardMaterial3D.new()
-	gm.albedo_color=Color("#415755")
+	gm.albedo_color=Color("#52665d")
 	ground.material_override=gm
 	preview_root.add_child(ground)
 	actor=ActorVisual.new()
