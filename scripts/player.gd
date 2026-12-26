@@ -18,6 +18,7 @@ var external_move: Vector2 = Vector2.ZERO
 var carry_prop:MeshInstance3D
 var holding_book:bool=false
 var weather_speed:float=1.0
+var camera_sensitivity:float=1.0
 
 func _ready() -> void:
 	collision_layer=2
@@ -102,8 +103,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if locked:
 		return
 	if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
-		camera_yaw -= event.relative.x * 0.006
-		camera_pitch = clampf(camera_pitch + event.relative.y * 0.004, 0.18, 1.05)
+		camera_yaw -= event.relative.x * 0.006 * camera_sensitivity
+		camera_pitch = clampf(camera_pitch + event.relative.y * 0.004 * camera_sensitivity, 0.18, 1.05)
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			cam_distance = maxf(cam_distance - 0.6, 2.7)
@@ -127,8 +128,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.index == move_touch:
 			stick = ((event.position - touch_origin) / 65.0).limit_length(1.0)
 		elif event.index == look_touch:
-			camera_yaw -= event.relative.x * 0.005
-			camera_pitch = clampf(camera_pitch + event.relative.y * 0.004, 0.18, 1.05)
+			camera_yaw -= event.relative.x * 0.005 * camera_sensitivity
+			camera_pitch = clampf(camera_pitch + event.relative.y * 0.004 * camera_sensitivity, 0.18, 1.05)
 
 func reset_touch() -> void:
 	move_touch = -1
