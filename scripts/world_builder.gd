@@ -91,6 +91,7 @@ func build_street() -> void:
 		box_at(Vector3(-6.35,.17,z),Vector3(.55,.34,.65),Color("#8a543a"),true,"brick")
 		plant(Vector3(-6.35,.32,z),.42)
 	bench(Vector3(-6.5,0,4.9),true)
+	kos_noticeboard(Vector3(-7.45,0,4.15))
 	# Each commercial building has its own frontage, color and merchandise.
 	shop(Vector3(8.8,0,4.2),Vector2(6.4,6.0),Color("#e4ccad"),"WARTEG RATNA",Color("#916a32"),true)
 	named_buildings["warteg"]=Vector3(8.8,0,4.2)
@@ -755,3 +756,21 @@ func set_reduced_detail(value:bool)->void:
 	reduced_detail=value
 	for material in materials.values():
 		material.normal_enabled=not value and material.normal_texture!=null
+
+# Reusable neighborhood prop: freestanding noticeboard facing the street (+X).
+# Footprint is deliberately inside the courtyard, away from the sidewalk.
+func kos_noticeboard(at:Vector3)->void:
+	var timber:=Color("#77513b")
+	var edge:=Color("#a77c51")
+	var paper:=Color("#e9d8ad")
+	for z:float in [-.62,.62]:
+		box_at(at+Vector3(0,.90,z),Vector3(.11,1.80,.11),timber,true,"wood")
+		box_at(at+Vector3(0,.08,z),Vector3(.34,.16,.30),Color("#81786a"),true,"stone")
+	box_at(at+Vector3(0,1.40,0),Vector3(.13,.82,1.48),timber,true,"wood")
+	box_at(at+Vector3(.075,1.40,0),Vector3(.025,.69,1.32),Color("#b69264"),false,"wood")
+	# Pinned notices occupy separate panels; no coplanar surfaces.
+	for z:float in [-.39,0,.39]:
+		box_at(at+Vector3(.096,1.39,z),Vector3(.018,.42,.29),paper)
+		for line:int in range(3):
+			box_at(at+Vector3(.108,1.46-float(line)*.075,z),Vector3(.008,.012,.19),Color("#8c765a"))
+	box_at(at+Vector3(0,1.86,0),Vector3(.36,.10,1.64),edge,false,"wood")
