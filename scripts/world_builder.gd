@@ -190,6 +190,29 @@ func retail(at:Vector3,size:Vector2,title:String,accent:Color,secondary:Color,fr
 	box_at(at+Vector3(front+facing*.11,2.69,0),Vector3(.24,.17,size.y+.12),secondary)
 	board(at+Vector3(front+facing*.085,2.97,0),Vector3(.19,.50,size.y+.12),title,accent,Color("#fff5de"),.012,PI/2 if front_east else -PI/2)
 	box_at(at+Vector3(front+facing*.45,2.43,0),Vector3(1.15,.12,size.y+.2),accent,false,"metal")
+	# Projecting shop identity: deep canopy, colored fascia, and roadside blade sign.
+	# Keep the pedestrian strip (abs(x) 3.1–5.0) clear.
+	if kind=="grocery":
+		var canopy:=at+Vector3(front+facing*.43,2.52,0)
+		box_at(canopy,Vector3(.92,.15,size.y+.38),accent,false,"metal")
+		box_at(canopy+Vector3(facing*.43,-.09,0),Vector3(.09,.24,size.y+.38),secondary)
+		for k in range(8):
+			var zz:float=-size.y*.5+.4+float(k)*(size.y-.8)/7.0
+			box_at(at+Vector3(front+facing*.18,2.78,zz),Vector3(.12,.12,.12),secondary)
+		# A tall, double-sided blade sign perpendicular to the facade.
+		var blade:=at+Vector3(front+facing*.37,0,size.y*.5-.42)
+		box_at(blade+Vector3(0,3.56,0),Vector3(.80,.76,.14),accent)
+		board(blade+Vector3(0,3.57,.085),Vector3(.78,.58,.035),title,accent,Color("#fff5de"),.0045,0)
+		board(blade+Vector3(0,3.57,-.085),Vector3(.78,.58,.035),title,accent,Color("#fff5de"),.0045,PI)
+	# Distinct shopfront rhythm: green neighborhood shop versus red-yellow minimarket.
+	if kind=="grocery":
+		var stripe_count:int=3 if title=="INDOAPRIL" else 2
+		for band in range(stripe_count):
+			var tint:Color=secondary if band%2==0 else Color("#f1e4c9")
+			box_at(at+Vector3(front+facing*.22,2.78+float(band)*.09,0),Vector3(.06,.045,size.y-.12),tint)
+		for side:float in [-1,1]:
+			box_at(at+Vector3(front+facing*.22,1.23,side*.99),Vector3(.12,2.36,.16),secondary)
+			box_at(at+Vector3(front+facing*.29,.16,side*.99),Vector3(.20,.30,.22),Color("#77766b"))
 	# Shop windows are opaque-tinted stylised glass. Central doorway is open.
 	for side:float in [-1,1]:
 		var length:float=size.y*.5-.91
@@ -268,10 +291,7 @@ func build_horizon()->void:
 	for z:float in [-70,70]:
 		for x in range(-40,41,13):
 			sphere_at(Vector3(float(x),2.9,z),Vector3(24,12,21),Color("#92a696"))
-	cloud_root=Node3D.new();cloud_root.name="CloudBanks";target_root.add_child(cloud_root)
-	for i in range(7):
-		var at:=Vector3(-40.0+float(i)*15,15.0+float(i%3)*2,-53.0+float(i%2)*92.0)
-		for j in range(3):sphere_at(at+Vector3(float(j)*3.6,0,0),Vector3(9,2.1,5),Color("#f4ead6"),cloud_root)
+	# Sky is rendered by DayAtmosphere; avoid floating low-poly cloud blobs.
 
 func build_campus()->void:
 	var cx:float=CAMPUS_CENTER
@@ -331,6 +351,10 @@ func build_dorm(id:String,cx:float,wall:Color) -> void:
 		bed(Vector3(cx-4.72,0,z+0.45),Color("#758f8b") if id=="male" else Color("#b78c86"))
 		desk(Vector3(cx-3.3,0,z-1.1))
 		box_at(Vector3(cx-4.85,.80,z-1.15),Vector3(.80,1.6,.70),Color("#bd9b78"),true,"wood")
+		# Wardrobe panels and pulls face into the room.
+		for dz:float in [-.17,.17]:
+			box_at(Vector3(cx-4.44,.86,z-1.15+dz),Vector3(.035,1.38,.30),Color("#a98969"),false,"wood")
+			box_at(Vector3(cx-4.40,.91,z-1.15+dz*.28),Vector3(.055,.17,.035),Color("#d8c79f"))
 	bed(Vector3(cx+4.65,0,-2.5),Color("#8493a3"))
 	desk(Vector3(cx+3.05,0,-3.6))
 	# Shared lounge and laundry corner.
@@ -538,7 +562,12 @@ func bed(at:Vector3,color:Color) -> void:
 	box_at(at+Vector3(0,.51,0),Vector3(.93,.20,1.84),Color("#e2ddd0"))
 	box_at(at+Vector3(0,.62,.20),Vector3(.94,.08,1.3),color)
 	box_at(at+Vector3(0,.66,-.64),Vector3(.70,.15,.39),Color("#e4dfd0"))
-	box_at(at+Vector3(0,.60,-.96),Vector3(.98,1.08,.09),Color("#b19a77"),false,"wood")
+	# Folded blanket hem, pillow seam, and framed headboard.
+	box_at(at+Vector3(0,.67,-.96),Vector3(.98,.85,.09),Color("#b19a77"),false,"wood")
+	box_at(at+Vector3(0,.665,-.30),Vector3(.92,.025,.16),color.lightened(.16))
+	box_at(at+Vector3(0,.75,-.64),Vector3(.63,.025,.31),Color("#eee6d6"))
+	for x:float in [-.44,.44]:
+		box_at(at+Vector3(x,.65,-.90),Vector3(.055,.82,.055),Color("#806b53"),false,"wood")
 
 func desk(at:Vector3) -> void:
 	box_at(at+Vector3(0,.77,0),Vector3(1.20,.12,.70),Color("#ad9472"),true,"wood")
@@ -546,6 +575,12 @@ func desk(at:Vector3) -> void:
 		for z:float in [-.25,.25]: box_at(at+Vector3(x,.36,z),Vector3(.09,.72,.09),Color("#877358"))
 	box_at(at+Vector3(0,.84,-.08),Vector3(.34,.045,.25),Color("#727f83"))
 	box_at(at+Vector3(0,1.00,-.21),Vector3(.34,.28,.035),Color("#4d5a61"))
+	# Keyboard, notebook and pencil cup are small non-blocking props.
+	box_at(at+Vector3(0,.866,-.07),Vector3(.27,.012,.12),Color("#454f52"))
+	box_at(at+Vector3(.40,.845,.10),Vector3(.22,.035,.29),Color("#d9c9a5"))
+	cylinder_at(at+Vector3(-.43,.93,-.15),.075,.19,Color("#7b8b79"))
+	for x:float in [-.46,-.42,-.39]:
+		box_at(at+Vector3(x,1.07,-.15),Vector3(.014,.19,.014),Color("#a86c44"))
 
 func bench(at:Vector3,sideways:bool=false) -> void:
 	var size:Vector3=Vector3(.40,.11,1.3) if sideways else Vector3(1.3,.11,.4)

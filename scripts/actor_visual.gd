@@ -4,6 +4,7 @@ class_name ActorVisual
 var model: Node3D
 var pivots: Dictionary = {}
 var gait:float=0.0
+var idle_shift:float=0.0
 var movement_blend:float=0.0
 var idle_clock:float=0.0
 var current_profile:Dictionary={}
@@ -159,11 +160,12 @@ func animate_walk(delta:float,speed:float) -> void:
 	update_expression(delta)
 	movement_blend=lerpf(movement_blend,clampf(speed/4.75,0,1),minf(1.0,delta*9.0))
 	gait+=speed*delta*3.65
+	idle_shift=sin(idle_clock*1.35)*0.018*(1.0-movement_blend)
 	var run_blend:float=clampf((speed-3.35)/1.25,0.0,1.0)
 	var stride:float=sin(gait)*movement_blend*(1.0+run_blend*.22)
 	_pose("TorsoPivot",-run_blend*.10,delta)
 	_pose("PivotArmL",.28 if carrying else stride*(.49+run_blend*.13),delta)
-	_pose("PivotArmR",.54 if carrying else -stride*.49,delta)
+	_pose("PivotArmR",.54 if carrying else -stride*(.49+run_blend*.13),delta)
 	_pose("PivotForearmL",.55 if carrying else -.10+absf(stride)*.19,delta)
 	_pose("PivotForearmR",1.06 if carrying else -.10+absf(stride)*.19,delta)
 	_pose("PivotThighL",-stride*.60,delta)
@@ -171,6 +173,14 @@ func animate_walk(delta:float,speed:float) -> void:
 	_pose("PivotShinL",maxf(0,stride)*.6,delta)
 	_pose("PivotShinR",maxf(0,-stride)*.6,delta)
 	position.y=absf(sin(gait))*movement_blend*.028 + sin(idle_clock*2.1)*.003
+	if pivots.has("TorsoPivot"):
+		var torso:Node3D=pivots["TorsoPivot"]
+		torso.rotation.z=idle_shift+cos(gait)*movement_blend*.025
+	for arm_id:String in ["PivotArmL","PivotArmR"]:
+		if pivots.has(arm_id):
+			var arm:Node3D=pivots[arm_id]
+			var side:float=1.0 if arm_id=="PivotArmL" else -1.0
+			arm.rotation.z=lerpf(arm.rotation.z,side*(.045+movement_blend*.025),minf(1.0,delta*6.0))
 	if pivots.has("HeadPivot"):
 		var head:Node3D=pivots["HeadPivot"]
 		head.rotation.z=sin(idle_clock*1.6)*.014*(1-movement_blend)

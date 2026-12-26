@@ -20,9 +20,10 @@ func setup(environment:Environment,sun:DirectionalLight3D)->void:
 	sky_material=ProceduralSkyMaterial.new()
 	sky_material.sky_top_color=Color("#668eb1")
 	sky_material.sky_horizon_color=Color("#e3dac0")
-	sky_material.ground_bottom_color=Color("#6c7868")
-	sky_material.ground_horizon_color=Color("#b9c4ad")
-	sky_material.sun_angle_max=9.5
+	sky_material.ground_bottom_color=Color("#9aab9e")
+	sky_material.ground_horizon_color=Color("#e3dac0")
+	sky_material.sun_angle_max=4.0
+	sky_material.sun_curve=0.12
 	var sky:=Sky.new()
 	sky.sky_material=sky_material
 	sky.radiance_size=Sky.RADIANCE_SIZE_32
@@ -85,7 +86,7 @@ func update(delta:float,day:int,minute:int,at:Vector3,outdoors:bool,low_detail:b
 	var horizon:Color=Color("#747d83").lerp(Color("#ebdfc5"),light_fraction).lerp(Color("#db9170"),warm*.65).lerp(Color("#aeb9b8"),cloud_haze*.65)
 	sky_material.sky_top_color=top
 	sky_material.sky_horizon_color=horizon
-	sky_material.ground_horizon_color=horizon.darkened(.16)
+	sky_material.ground_horizon_color=horizon
 	sunlight.light_color=Color("#fff1d3").lerp(Color("#e9a470"),warm*.45).lerp(Color("#d4e2e7"),cloud_haze*.45)
 	sunlight.light_energy=lerpf(.20,1.12,light_fraction)*(1.0-cloud_haze*.5)
 	env.ambient_light_color=Color("#aab8c2").lerp(Color("#eee1cb"),light_fraction)
