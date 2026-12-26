@@ -2,7 +2,8 @@ extends RefCounted
 
 static func validate(data:Dictionary)->bool:
 	var version:Variant=data.get("version",null)
-	if not version is int or int(version) not in [2,3,4]:return false
+	if not (version is int or version is float):return false
+	if not is_finite(float(version)) or float(version)!=float(int(version)) or int(version) not in [2,3,4]:return false
 	for key in ["profile","relations","wardrobe","inventory","decorations","roommate_memory"]:
 		if data.has(key) and not data[key] is Dictionary:return false
 	for key in ["day","minute","cash","energy","stage","visits","friend_count","study_count","work_day","weekly_allowance","academic_points","academic_count","academic_day","last_quiz_score","food","water","camera_yaw"]:
@@ -40,8 +41,14 @@ static func write_atomic(path:String,data:Dictionary)->bool:
 	if not parsed is Dictionary or not validate(parsed):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary))
 		return false
+	# Never replace a valid backup with a corrupt or unsupported primary save.
 	if FileAccess.file_exists(path):
-		if DirAccess.copy_absolute(ProjectSettings.globalize_path(path),ProjectSettings.globalize_path(path+".bak"))!=OK:
+		var previous:Variant=JSON.parse_string(FileAccess.get_file_as_string(path))
+		if previous is Dictionary and validate(previous):
+			if DirAccess.copy_absolute(ProjectSettings.globalize_path(path),ProjectSettings.globalize_path(path+".bak"))!=OK:
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary))
+				return false
+		elif previous is Dictionary and (previous.get("version",0) is int or previous.get("version",0) is float) and float(previous.get("version",0))>4:
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary))
 			return false
 	if FileAccess.file_exists(path):DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

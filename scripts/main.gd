@@ -65,7 +65,10 @@ func _notification(what:int)->void:
 
 func backup_existing_save()->void:
 	var old_path:String=existing_save_path()
-	if old_path=="" or not FileAccess.file_exists(old_path):return
+	if old_path=="" or old_path==SAVE_PATH+".bak" or not FileAccess.file_exists(old_path):return
+	var checked:Dictionary=SAVE_MANAGER.read_first_valid([old_path])
+	if not bool(checked.get("ok",false)):return
+	# A new game must not replace an existing valid backup with an invalid save.
 	DirAccess.copy_absolute(ProjectSettings.globalize_path(old_path),ProjectSettings.globalize_path(SAVE_PATH+".bak"))
 
 func _ready() -> void:
@@ -227,7 +230,8 @@ func _unhandled_key_input(event:InputEvent)->void:
 				if not pause_active():handle_action("agenda")
 			KEY_ESCAPE:
 				if creator.is_open():creator.close();title_screen()
-				elif hud.is_open() and hud.dialog_dismissible:close_dialog()
+				elif hud.is_open():
+					if hud.dialog_dismissible:close_dialog()
 				else:handle_action("menu")
 			KEY_R:
 				if not pause_active():handle_action("relations")
@@ -631,6 +635,53 @@ func load_game(path:String=SAVE_PATH)->bool:
 		save_load_error=str(result.get("error","Simpanan tidak valid atau tidak ditemukan."))
 		return false
 	var data:Dictionary=result["data"]
+	profile=normalize_profile(data.get("profile",{}))
+	relations.clear()
+	var stored_rel:Dictionary=data.get("relations",{})
+	for key in CastDesign.PEOPLE:
+		if stored_rel.get(key,null) is Dictionary:
+			var r:Dictionary=stored_rel[key]
+			relations[key]={"score":clampi(int(r.get("score",0)),0,100),"day":maxi(0,int(r.get("day",0))),"gain":clampi(int(r.get("gain",0)),0,12),"talks":maxi(0,int(r.get("talks",0)))}
+	wardrobe={"tee":true}
+	var stored_wardrobe:Dictionary=data.get("wardrobe",{})
+	for key in StudentLife.CLOTHES:
+		if bool(stored_wardrobe.get(key,false)):wardrobe[key]=true
+	if not bool(wardrobe.get(profile["outfit"],false)):profile["outfit"]="tee"
+	weekly_allowance=maxi(0,int(data.get("weekly_allowance",StudentLife.BUDGETS[profile["budget"]]["weekly"])))
+	academic_points=maxi(0,int(data.get("academic_points",0)));academic_count=maxi(0,int(data.get("academic_count",0)));academic_day=maxi(0,int(data.get("academic_day",0)));last_quiz_score=clampi(int(data.get("last_quiz_score",-1)),-1,100);quiz_active=false
+	player.apply_profile(profile)
+	low_detail=bool(data.get("low_detail",OS.has_feature("mobile")));apply_graphics()
+	food=clampf(float(data.get("food",75)),0,100)
+	water=clampf(float(data.get("water",75)),0,100)
+	inventory.clear();decorations.clear()
+	var stored:Dictionary=data.get("inventory",{})
+	for key in StudentEconomy.GOODS:
+		if stored.has(key):inventory[key]=clampi(int(stored[key]),0,999)
+	var stored_decor:Dictionary=data.get("decorations",{})
+	for key in StudentEconomy.DECOR:
+		if bool(stored_decor.get(key,false)) and int(inventory.get(key,0))>0:decorations[key]=true
+	neighborhood.apply_decor(assigned(),decorations)
+	day=maxi(1,int(data.get("day",1)));minute=clampi(int(data.get("minute",480)),0,1439);cash=maxi(0,int(data.get("cash",350000)));energy=clampi(int(data.get("energy",80)),0,100);stage=clampi(int(data.get("stage",0)),0,5)
+	visits=maxi(0,int(data.get("visits",0)));friend_count=maxi(0,int(data.get("friend_count",0)));work_day=maxi(0,int(data.get("work_day",0)));study_count=maxi(0,int(data.get("study_count",0)))
+	roommate_memory=data.get("roommate_memory",{})
+	carrying=bool(data.get("carrying",false)) and stage==1
+	player.set_carrying(carrying)
+	neighborhood.show_placed_book(assigned(),stage>=2)
+	neighborhood.show_source_book(assigned(),stage<2 and not carrying)
+	var saved_zone:String=str(data.get("zone","outside"))
+	if saved_zone not in [assigned(),"outside","campus"]:saved_zone="outside"
+	var pos:Array=data.get("position",[])
+	var at:Vector3=neighborhood.spawn_at(saved_zone)
+	if pos.size()==3 and int(data.get("version",0))>=4:
+		var candidate:=Vector3(float(pos[0]),maxf(float(pos[1]),.12),float(pos[2]))
+		if (saved_zone=="outside" and absf(candidate.x)<23 and absf(candidate.z)<37) or (saved_zone==assigned() and absf(candidate.x-neighborhood.spawn_at(saved_zone).x)<5.4 and absf(candidate.z)<4.85) or (saved_zone=="campus" and absf(candidate.x-Neighborhood.CAMPUS_CENTER)<11.5 and absf(candidate.z)<13):at=candidate
+	set_zone(saved_zone,at)
+	player.camera_yaw=float(data.get("camera_yaw",0));clock_accum=0
+	for n in npcs.values():n.update_schedule(minute,true)
+	game_started=true
+	refresh();return true
+
+
 func open_cart(store:String)->void:
 	cart_store=store
 	cart_seller={"meal":"ratna","madura":"alim","electronics":"bimo","indoapril":"rina","alfamada":"galih"}.get(store,"")
@@ -1124,6 +1175,17 @@ func self_test()->void:
 	legacy_file.close()
 	ok=expect(load_game(legacy) and cash==12345 and food==75 and water==75 and inventory.is_empty(),"legacy P1 save migration defaults new stats without losing cash") and ok
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(legacy))
+	# Save integrity regressions: JSON numbers, backup fallback, and loaded-game lifecycle.
+	ok=expect(SAVE_MANAGER.validate({"version":4.0}) and not SAVE_MANAGER.validate({"version":4.5}) and not SAVE_MANAGER.validate({"version":5}),"JSON numeric versions accepted without accepting fractional or future versions") and ok
+	var integrity:="user://p0_integrity_test.json"
+	ok=expect(save_game(integrity) and save_game(integrity),"write primary and backup") and ok
+	var corrupt:=FileAccess.open(integrity,FileAccess.WRITE)
+	corrupt.store_string("{broken");corrupt.close()
+	game_started=false
+	ok=expect(load_game(integrity) and game_started,"corrupt primary falls back to backup and resumes autosave lifecycle") and ok
+	ok=expect(save_game(integrity) and SAVE_MANAGER.read_first_valid([integrity+".bak"])["ok"],"saving over corrupt primary preserves valid backup") and ok
+	for suffix in ["",".bak",".tmp"]:
+		if FileAccess.file_exists(integrity+suffix):DirAccess.remove_absolute(ProjectSettings.globalize_path(integrity+suffix))
 	print("STATIC_BATCH_AUDIT: %d boxes → %d groups" % [neighborhood.static_batched,neighborhood.static_batches])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(temp))
 	print("SELF_TEST_RESULT: "+("PASS" if ok else "FAIL"))
