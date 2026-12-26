@@ -1123,6 +1123,9 @@ func walk_to(target:Vector3,steps:int=360)->bool:
 func self_test()->void:
 	var ok:bool=true
 	var ledger:Dictionary=SEMESTER.fresh()
+	for w in range(SEMESTER.WEEKS):
+		for track:String in SEMESTER.TRACKS:
+			ok=expect(not SEMESTER.project_title(w,track).is_empty(),"weekly project title %d %s" % [w,track]) and ok
 	ok=expect(SEMESTER.week(7)==-1 and SEMESTER.week(8)==0 and SEMESTER.week(63)==7 and SEMESTER.week(64)==-1,"semester calendar boundaries") and ok
 	ok=expect(SEMESTER.record(ledger,8,"study") and not SEMESTER.record(ledger,8,"study") and SEMESTER.totals(ledger,8,14)["study"]==1,"daily activity counted once") and ok
 	ok=expect(SEMESTER.complete_project(ledger,8,"work") and not SEMESTER.complete_project(ledger,9,"social") and SEMESTER.complete_project(ledger,15,"social"),"weekly project choices are exclusive") and ok
