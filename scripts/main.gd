@@ -366,7 +366,7 @@ func accept_character(value:Dictionary)->void:
 	dialog("Selamat datang, "+str(profile["name"]),"Kamu tinggal di Kos Bone, "+building_name()+". Anggaran awal Rp"+hud.money_text(cash)+"; uang kos dan kuliah sudah dianggap dibayar pada prolog ini.\n\nTemui Ibu Chaca untuk menerima kunci kamar.",[opt("Mulai","close")])
 
 func normalize_profile(value:Dictionary)->Dictionary:
-	return {"name":str(value.get("name","Mahasiswa")).substr(0,24),"gender":"female" if str(value.get("gender","male"))=="female" else "male","skin":clampi(int(value.get("skin",1)),0,3),"hair":clampi(int(value.get("hair",0)),0,5),"hair_color":clampi(int(value.get("hair_color",0)),0,2),"shirt":clampi(int(value.get("shirt",0)),0,4),"outfit":str(value.get("outfit","tee")) if str(value.get("outfit","tee")) in StudentLife.CLOTHES else "tee","budget":str(value.get("budget","balanced")) if str(value.get("budget","balanced")) in StudentLife.BUDGETS else "balanced"}
+	return {"name":str(value.get("name","Mahasiswa")).substr(0,24),"gender":"female" if str(value.get("gender","male"))=="female" else "male","skin":clampi(int(value.get("skin",1)),0,3),"hair":clampi(int(value.get("hair",0)),0,5),"face":clampi(int(value.get("face",0)),0,19),"hair_color":clampi(int(value.get("hair_color",0)),0,2),"shirt":clampi(int(value.get("shirt",0)),0,4),"outfit":str(value.get("outfit","tee")) if str(value.get("outfit","tee")) in StudentLife.CLOTHES else "tee","budget":str(value.get("budget","balanced")) if str(value.get("budget","balanced")) in StudentLife.BUDGETS else "balanced"}
 
 func try_enter(id:String)->void:
 	if id!=assigned():
