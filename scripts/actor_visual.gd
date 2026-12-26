@@ -130,7 +130,7 @@ func set_face_variant(value:int)->void:
 			n.scale.x*=eye_width
 			n.position.x*=.96+float(face_variant%4)*.03
 		if key=="HeadSkin" and n is MeshInstance3D:
-			_sculpt_jaw(n as MeshInstance3D,[.94,.98,1.12,.86,1.02,1.14,.90,1.05,.95,1.08][face_variant%10])
+			FaceSculpt.apply(n as MeshInstance3D,face_variant)
 		if key.begins_with("Nose"):n.scale*=Vector3(nose_size,1.0,nose_size)
 		if key.begins_with("Ear"):n.scale*=1.0+float(face_variant%3-1)*.09
 		face_rest[key]={"position":n.position,"scale":n.scale,"rotation":n.rotation}
