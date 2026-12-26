@@ -1135,7 +1135,7 @@ func self_test()->void:
 	await get_tree().physics_frame
 	ok=expect(npcs.size()==19 and neighborhood.traffic.size()==8 and player.visual.pivots.size()>=10,"nineteen residents/vendors/lecturers, eight animated traffic actors, 3D character pivots") and ok
 	creator.open(DEFAULT_PROFILE);await get_tree().process_frame
-	creator.gender_opt.select(0);creator.field.text="Bilal";creator.hair_opt.select(1);creator.shirt_opt.select(2);creator.update_preview()
+	creator.gender_opt.select(0);creator.field.text="Bilal";creator.hair_opt.select(1);creator.shirt_opt.select(2);creator.face_opt.select(7);creator.update_preview()
 	ok=expect(creator.is_open() and creator.actor.pivots.size()>=10 and creator.assignment.text.contains("Putra"),"live character creator male preview") and ok
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -1143,13 +1143,16 @@ func self_test()->void:
 	var viewport_size:Vector2=get_viewport().get_visible_rect().size
 	ok=expect(c_rect.position.x>=0 and c_rect.position.y>=0 and c_rect.end.x<=viewport_size.x+1 and c_rect.end.y<=viewport_size.y+1,"creator controls fit landscape viewport") and ok
 	var audit:Dictionary=creator.actor.style_audit()
+	ok=expect(creator.actor.face_variant==7,"selected face variant applied to preview") and ok
+	for portrait:String in ["chaca","nara","reza","nisa","maya","dika","sela","arga","fikri","ratna","alim","bimo","ayu","andi","uni","tono","eko","rina","galih"]:
+		ok=expect(ResourceLoader.exists("res://assets/portraits/"+portrait+".svg"),"portrait "+portrait) and ok
 	ok=expect(audit["hair_count"]==1 and audit["selected"]=="HairWave" and int(audit["overrides"])>0,"actual hairstyle visibility and customizable material overrides") and ok
 	var normals:int=0
 	for item in neighborhood.materials.values():
 		if item.normal_enabled:normals+=1
 	ok=expect(normals>0 and neighborhood.walkers.size()==4,"textured surfaces use normals and public pedestrians are present") and ok
 	creator._accept();close_dialog()
-	ok=expect(profile["name"]=="Bilal" and profile["hair"]==1 and assigned()=="male" and zone=="outside","character acceptance stores custom appearance and gender") and ok
+	ok=expect(profile["name"]=="Bilal" and profile["hair"]==1 and profile.get("face",0)==7 and assigned()=="male" and zone=="outside","character acceptance stores custom appearance and gender") and ok
 	var porch:bool=await walk_to(Vector3(-3.25,0,13.7))
 	var street_reached:bool=await walk_to(Vector3(-3.25,0,4.55))
 	var owner_reached:bool=await walk_to(Vector3(-4.92,0,4.55))
