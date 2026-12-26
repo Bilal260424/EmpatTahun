@@ -188,11 +188,12 @@ func animate_walk(delta:float,speed:float) -> void:
 	if social_pose!="none" and speed<.15:
 		var blend:float=minf(1.0,social_clock*4.0)
 		if social_pose=="greet":
-			var wave:float=sin(social_clock*7.0)*.16*maxf(0.0,1.0-social_clock/3.0)
-			_pose("PivotArmR",lerpf(0.0,1.95+wave,blend),delta)
-			_pose("PivotForearmR",lerpf(0.0,.55,blend),delta)
+			var greet_weight:float=blend*(1.0-smoothstep(1.2,2.2,social_clock))
+			var wave:float=sin(social_clock*7.0)*.16
+			_pose("PivotArmR",(1.95+wave)*greet_weight,delta)
+			_pose("PivotForearmR",.55*greet_weight,delta)
 			if pivots.has("PivotArmR"):
-				pivots["PivotArmR"].rotation.z=-.55*blend
+				pivots["PivotArmR"].rotation.z=-.55*greet_weight
 		elif social_pose=="talk":
 			_pose("PivotForearmL",.18+sin(social_clock*2.8)*.09,delta)
 			_pose("PivotArmL",.13+sin(social_clock*2.8)*.05,delta)
