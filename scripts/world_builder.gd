@@ -204,6 +204,15 @@ func retail(at:Vector3,size:Vector2,title:String,accent:Color,secondary:Color,fr
 		box_at(blade+Vector3(0,3.56,0),Vector3(.80,.76,.14),accent)
 		board(blade+Vector3(0,3.57,.085),Vector3(.78,.58,.035),title,accent,Color("#fff5de"),.0045,0)
 		board(blade+Vector3(0,3.57,-.085),Vector3(.78,.58,.035),title,accent,Color("#fff5de"),.0045,PI)
+	# Distinct shopfront rhythm: green neighborhood shop versus red-yellow minimarket.
+	if kind=="grocery":
+		var stripe_count:int=3 if title=="INDOAPRIL" else 2
+		for band in range(stripe_count):
+			var tint:Color=secondary if band%2==0 else Color("#f1e4c9")
+			box_at(at+Vector3(front+facing*.22,2.78+float(band)*.09,0),Vector3(.06,.045,size.y-.12),tint)
+		for side:float in [-1,1]:
+			box_at(at+Vector3(front+facing*.22,1.23,side*.99),Vector3(.12,2.36,.16),secondary)
+			box_at(at+Vector3(front+facing*.29,.16,side*.99),Vector3(.20,.30,.22),Color("#77766b"))
 	# Shop windows are opaque-tinted stylised glass. Central doorway is open.
 	for side:float in [-1,1]:
 		var length:float=size.y*.5-.91
