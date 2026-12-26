@@ -1122,6 +1122,12 @@ func walk_to(target:Vector3,steps:int=360)->bool:
 
 func self_test()->void:
 	var ok:bool=true
+	var ledger:Dictionary=SEMESTER.fresh()
+	ok=expect(SEMESTER.week(7)==-1 and SEMESTER.week(8)==0 and SEMESTER.week(63)==7 and SEMESTER.week(64)==-1,"semester calendar boundaries") and ok
+	ok=expect(SEMESTER.record(ledger,8,"study") and not SEMESTER.record(ledger,8,"study") and SEMESTER.totals(ledger,8,14)["study"]==1,"daily activity counted once") and ok
+	ok=expect(SEMESTER.complete_project(ledger,8,"work") and not SEMESTER.complete_project(ledger,9,"social") and SEMESTER.complete_project(ledger,15,"social"),"weekly project choices are exclusive") and ok
+	ok=expect(not SEMESTER.review_week(ledger,0,14) and SEMESTER.review_week(ledger,0,15) and not SEMESTER.review_week(ledger,0,15),"weekly review only after week ends") and ok
+	ok=expect(SEMESTER.clean(JSON.parse_string(JSON.stringify(ledger)))==ledger and SEMESTER.ending_for({"study":3,"work":1,"social":0})=="akademik","semester save roundtrip and ending") and ok
 	ok=expect(DAILY_LIFE.daily(1).size()==2 and DAILY_LIFE.contains(1,"social") and DAILY_LIFE.contains(1,"study") and not DAILY_LIFE.contains(1,"work") and DAILY_LIFE.contains(4,"work"),"rotating optional daily opportunities") and ok
 	await get_tree().physics_frame
 	ok=expect(npcs.size()==19 and neighborhood.traffic.size()==8 and player.visual.pivots.size()>=10,"nineteen residents/vendors/lecturers, eight animated traffic actors, 3D character pivots") and ok
