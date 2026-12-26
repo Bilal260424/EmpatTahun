@@ -9,6 +9,7 @@ var profile:Dictionary={"name":"Mahasiswa","gender":"male","skin":1,"hair":0,"ha
 var field:LineEdit
 var assignment:Label
 var gender_opt:OptionButton
+var face_opt:OptionButton
 var skin_opt:OptionButton
 var hair_opt:OptionButton
 var hair_color_opt:OptionButton
@@ -31,16 +32,16 @@ func _ready() -> void:
 	for type_name:String in ["Button","OptionButton","LineEdit"]:
 		for state:String in ["normal","hover","pressed","focus"]:
 			var style:=StyleBoxFlat.new()
-			style.bg_color=Color("#8d6245") if state=="normal" else Color("#ae7953")
+			style.bg_color=Color("#405c55") if state=="normal" else Color("#597a6d")
 			style.set_corner_radius_all(7)
 			style.set_border_width_all(1)
-			style.border_color=Color("#b99c76")
+			style.border_color=Color("#829080")
 			for edge:int in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:style.set_content_margin(edge,8)
 			theme.set_stylebox(state,type_name,style)
 		theme.set_color("font_color",type_name,Color("#f3e9d4"))
 	root.theme=theme
 	var bg:=ColorRect.new()
-	bg.color=Color("#352e27")
+	bg.color=Color("#192b2a")
 	root.add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var margin:=MarginContainer.new()
@@ -53,7 +54,7 @@ func _ready() -> void:
 	card=PanelContainer.new()
 	card.custom_minimum_size.x=485
 	var panel_style:=StyleBoxFlat.new()
-	panel_style.bg_color=Color("#493b30")
+	panel_style.bg_color=Color("#263b37")
 	panel_style.set_corner_radius_all(13)
 	for s:int in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:panel_style.set_content_margin(s,22)
 	card.add_theme_stylebox_override("panel",panel_style)
@@ -65,7 +66,7 @@ func _ready() -> void:
 	card.add_child(scroll)
 	box.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	scroll.add_child(box)
-	box.add_child(label("Buat karakter",32,Color("#f1dcae")))
+	box.add_child(label("Buat karakter",34,Color("#f3d29a")))
 	box.add_child(label("KOS BONE  ·  MAHASISWA BARU",15,Color("#c8cbb5")))
 	box.add_child(label("Nama panggilan",16))
 	field=LineEdit.new()
@@ -75,6 +76,7 @@ func _ready() -> void:
 	field.custom_minimum_size.y=41
 	box.add_child(field)
 	gender_opt=select_row(box,"Karakter",["Laki-laki","Perempuan"],0)
+	face_opt=select_row(box,"Bentuk wajah",["01 · Oval","02 · Ramping","03 · Lebar","04 · Kecil","05 · Tegas","06 · Bulat","07 · Ramping II","08 · Lebar II","09 · Oval II","10 · Natural","11 · Lebar III","12 · Ramping III","13 · Oval III","14 · Bulat II","15 · Oval IV","16 · Natural II","17 · Ramping IV","18 · Tegas II","19 · Oval V","20 · Lebar IV"],0)
 	skin_opt=select_row(box,"Warna kulit",["Terang","Sawo matang","Cokelat","Gelap"],1)
 	hair_opt=select_row(box,"Model rambut",["Pendek","Bergelombang","Panjang","Sanggul","Hijab","Topi"],0)
 	hair_color_opt=select_row(box,"Warna rambut",["Hitam","Cokelat gelap","Cokelat"],0)
@@ -119,7 +121,7 @@ func _ready() -> void:
 	viewport.add_child(preview_root)
 	var e:=Environment.new()
 	e.background_mode=Environment.BG_COLOR
-	e.background_color=Color("#253b3d")
+	e.background_color=Color("#344d4a")
 	e.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color=Color("#d6e0d1")
 	e.ambient_light_energy=.62
@@ -142,7 +144,7 @@ func _ready() -> void:
 	plane.size=Vector2(8,8)
 	ground.mesh=plane
 	var gm:=StandardMaterial3D.new()
-	gm.albedo_color=Color("#415755")
+	gm.albedo_color=Color("#52665d")
 	ground.material_override=gm
 	preview_root.add_child(ground)
 	actor=ActorVisual.new()
@@ -164,7 +166,12 @@ func _ready() -> void:
 	var cap:=label("Geser untuk memutar model",14,Color("#c4d0c2"))
 	cap.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	right.add_child(cap)
-	for o in [gender_opt,skin_opt,hair_opt,hair_color_opt,shirt_opt,budget_opt]:
+	gender_opt.item_selected.connect(func(index:int):
+		# Distinct starting silhouette; the player can still change hair.
+		hair_opt.select(2 if index==1 else 0)
+		update_preview()
+	)
+	for o in [face_opt,skin_opt,hair_opt,hair_color_opt,shirt_opt,budget_opt]:
 		o.item_selected.connect(func(_index:int): update_preview())
 	root.hide()
 
@@ -195,6 +202,7 @@ func open(existing:Dictionary={}) -> void:
 		profile=existing.duplicate(true)
 	field.text="" if str(profile.get("name","Mahasiswa"))=="Mahasiswa" else str(profile.get("name","Mahasiswa"))
 	gender_opt.select(1 if str(profile.get("gender","male"))=="female" else 0)
+	face_opt.select(clampi(int(profile.get("face",0)),0,19))
 	skin_opt.select(clampi(int(profile.get("skin",1)),0,3))
 	hair_opt.select(clampi(int(profile.get("hair",0)),0,5))
 	hair_color_opt.select(clampi(int(profile.get("hair_color",0)),0,2))
@@ -213,6 +221,7 @@ func is_open() -> bool:
 
 func update_preview() -> void:
 	profile["gender"]="female" if gender_opt.selected==1 else "male"
+	profile["face"]=face_opt.selected
 	profile["skin"]=skin_opt.selected
 	profile["hair"]=hair_opt.selected
 	profile["hair_color"]=hair_color_opt.selected

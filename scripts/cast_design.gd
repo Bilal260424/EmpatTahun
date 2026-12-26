@@ -14,7 +14,7 @@ const PEOPLE:Dictionary={
 	"sela":{"outfit":"hoodie","shirt":"#985c74","pants":"#484b5a","hair":3,"hair_color":"#272b2d","skin":"#b78562","accessories":["earrings"],"shape":[1.04,.95,1.05],"variant":8,"kind":"teman","bio":"Ceria, tertarik organisasi dan kegiatan seni."},
 	"bimo":{"outfit":"workshirt","shirt":"#506b91","pants":"#343b40","hair":1,"hair_color":"#2e2925","skin":"#c18b5e","accessories":["watch"],"shape":[1.04,1.0,1.03],"variant":9,"kind":"tetangga","bio":"Suka membetulkan kipas dan barang elektronik mahasiswa."},
 	"ayu":{"outfit":"blouse","shirt":"#864c62","pants":"#927448","hair":2,"hair_color":"#493127","skin":"#d8a57d","accessories":["earrings","watch"],"shape":[.98,1.04,.97],"variant":10,"kind":"tetangga","bio":"Pemilik toko pakaian Sela Sandang, teliti memilih bahan."},
-	"andi":{"outfit":"apron","shirt":"#c28445","pants":"#433a31","hair":5,"hair_color":"#5b3730","skin":"#ac744a","accessories":[],"shape":[1.08,.96,1.07],"variant":11,"kind":"tetangga","bio":"Pedagang gorengan, baru belajar mengelola usaha bersama keluarga."},
+	"andi":{"outfit":"apron","shirt":"#b87742","pants":"#51463c","hair":4,"hair_color":"#40302a","skin":"#b87d55","accessories":[],"shape":[1.04,.97,1.04],"variant":11,"kind":"tetangga","bio":"Ibu Sopi menjual gorengan hangat di sebelah Warung Abah Toto."},
 	"uni":{"outfit":"apron","shirt":"#436c62","pants":"#403a32","hair":4,"hair_color":"#a1715f","skin":"#b78467","accessories":[],"shape":[1.06,.94,1.07],"variant":12,"kind":"tetangga","bio":"Peracik kopi sederhana dengan ingatan kuat tentang pelanggan."},
 	"tono":{"outfit":"tank","shirt":"#8c6946","pants":"#4d4b38","hair":0,"hair_color":"#3f3226","skin":"#946445","accessories":["beard"],"shape":[1.14,1.0,1.14],"variant":13,"kind":"tetangga","bio":"Pedagang buah yang datang sejak pagi."},
 	"maya":{"outfit":"blazer","shirt":"#565771","pants":"#353343","hair":3,"hair_color":"#392b27","skin":"#d5a77e","accessories":["glasses","watch","earrings"],"shape":[1.0,1.06,.98],"variant":14,"kind":"mentor","bio":"Dr. Maya, dosen yang mengutamakan rasa ingin tahu dan integritas."},
@@ -26,6 +26,7 @@ const PEOPLE:Dictionary={
 }
 
 const CONVERSATIONS:Dictionary={
+	"andi":["Gorengannya baru matang, Nak. Mau pisang atau nanti dulu?","Kalau sore biasanya anak kos mampir sebelum pulang."],
 	"chaca":["Kalau ada yang rusak di kamar, kabari aku, ya. Aku ingin penghuni merasa nyaman.","Aku lagi menyiapkan renovasi kecil. Kalau ada saran, bilang aja."],
 	"ratna":["Mahasiswa baru biasanya suka bingung milih lauk. Makan yang cukup, ya.","Jam makan siang selalu ramai. Kalau mau bantu, aku butuh tangan tambahan."],
 	"alim":["Kalau malam butuh sesuatu, mampir. Warung tetap buka.","Anak kos biasanya datang pas air galonnya habis."],
@@ -42,3 +43,19 @@ const CONVERSATIONS:Dictionary={
 }
 static func get_design(id:String)->Dictionary:
 	return PEOPLE.get(id,{})
+
+# Follow-ups unlock through existing relationship progress.
+const FOLLOW_UPS:Dictionary={
+	"chaca":"Gimana kamar barunya? Kalau ada yang kurang, bilang aku aja. Kita cari solusinya.",
+	"ratna":"Kalau nanti warung lagi ramai, Ibu senang kalau kamu mampir bantu.",
+	"nara":"Kemarin aku lihat cahaya bagus di kampus. Jadi pengin motret bareng teman-teman.",
+	"dika":"Aku masih nyari teman futsal. Tapi jangan sampai jadwal kuliah berantakan, ya.",
+	"reza":"Aku lagi bikin desain buat acara kampus. Kadang enak juga ada teman buat tukar pikiran.",
+	"nisa":"Tanaman di kamar mulai tumbuh. Ternyata dirawat sedikit tiap hari ada hasilnya.",
+	"sela":"Aku lagi cari teman buat kegiatan seni. Kalau kamu tertarik, kabarin aku.",
+	"maya":"Bagus kamu tetap latihan. Yang penting bukan sekadar skor, tapi memahami alasannya.",
+	"arga":"Coba susun jadwal yang realistis. Sisakan waktu buat istirahat juga.",
+	"fikri":"Kalau sudah kenal lingkungan sini, nanti coba ikut kegiatan kampus. Pelan-pelan aja.",
+	"andi":"Sekarang sudah jadi langganan, nih. Gorengan hangat biasanya ada lagi sore.",
+	"alim":"Kalau butuh keperluan kos, cek dulu di warung. Anak kos sering lupa beli sabun."
+}
