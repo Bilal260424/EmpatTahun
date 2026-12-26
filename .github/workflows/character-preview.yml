@@ -1,0 +1,28 @@
+name: Character source preview
+on:
+  push:
+    branches: ['design/empat-tahun-creative-reset']
+    paths: ['tools/build_characters_p3.py', '.github/workflows/character-preview.yml']
+  workflow_dispatch:
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y blender
+          blender --version
+      - name: Generate character meshes and preview
+        run: blender -b -t 4 --python-exit-code 1 --python tools/build_characters_p3.py
+      - name: Upload generated models and render
+        uses: actions/upload-artifact@v4
+        with:
+          name: character-preview
+          path: |
+            assets/characters/*.glb
+            art_source/p3_character_lineup.png
+            art_source/p3_character_lineup.blend
+          if-no-files-found: error
