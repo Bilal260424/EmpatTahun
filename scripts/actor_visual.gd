@@ -20,6 +20,8 @@ const HAIR_STYLES:Array[String]=["HairShort","HairWave","HairLong","HairBun","Ha
 var mood:String="neutral"
 var blink_clock:float=0.0
 var face_update_clock:float=0.0
+var social_pose:String="none"
+var social_clock:float=0.0
 const SKINS:Array[Color]=[Color("#ecc0a1"),Color("#c68b65"),Color("#a46b4d"),Color("#805239")]
 const SHIRTS:Array[Color]=[Color("#365f62"),Color("#bb7461"),Color("#747b54"),Color("#d0bf9e"),Color("#53516f")]
 const HAIRS:Array[Color]=[Color("#282322"),Color("#49312b"),Color("#645046")]
@@ -54,6 +56,8 @@ func _construct(profile:Dictionary) -> void:
 	var cache:Dictionary={}
 	_style_node(model,profile,cache)
 	set_face_variant(int(profile.get("variant",0)))
+	if pivots.has("TorsoPivot"):
+		CostumeDetails.attach(pivots["TorsoPivot"],bool(profile.get("hero",false)),garment_key)
 
 func _style_node(n:Node,profile:Dictionary,cache:Dictionary) -> void:
 	var nn:String=str(n.name)
@@ -118,6 +122,11 @@ func set_face_variant(value:int)->void:
 		if key.begins_with("Ear"):n.scale*=1.0+float(face_variant%3-1)*.09
 		face_rest[key]={"position":n.position,"scale":n.scale,"rotation":n.rotation}
 
+func set_social_pose(value:String)->void:
+	if value==social_pose:return
+	social_pose=value
+	social_clock=0.0
+
 func set_mood(value:String)->void:
 	mood=value
 
@@ -159,6 +168,7 @@ func _pose(id:String,angle:float,delta:float) -> void:
 
 func animate_walk(delta:float,speed:float) -> void:
 	idle_clock+=delta
+	social_clock+=delta
 	update_expression(delta)
 	movement_blend=lerpf(movement_blend,clampf(speed/4.75,0,1),minf(1.0,delta*9.0))
 	gait+=speed*delta*3.65
@@ -174,6 +184,20 @@ func animate_walk(delta:float,speed:float) -> void:
 	_pose("PivotThighR",stride*.60,delta)
 	_pose("PivotShinL",maxf(0,stride)*.6,delta)
 	_pose("PivotShinR",maxf(0,-stride)*.6,delta)
+	# Social gestures blend back to the locomotion pose, never interrupt walking.
+	if social_pose!="none" and speed<.15:
+		var blend:float=minf(1.0,social_clock*4.0)
+		if social_pose=="greet":
+			var wave:float=sin(social_clock*7.0)*.16*maxf(0.0,1.0-social_clock/3.0)
+			_pose("PivotArmR",lerpf(0.0,1.95+wave,blend),delta)
+			_pose("PivotForearmR",lerpf(0.0,.55,blend),delta)
+			if pivots.has("PivotArmR"):
+				pivots["PivotArmR"].rotation.z=-.55*blend
+		elif social_pose=="talk":
+			_pose("PivotForearmL",.18+sin(social_clock*2.8)*.09,delta)
+			_pose("PivotArmL",.13+sin(social_clock*2.8)*.05,delta)
+	if social_pose!="greet" and pivots.has("PivotArmR"):
+		pivots["PivotArmR"].rotation.z=lerpf(pivots["PivotArmR"].rotation.z,0.0,minf(1.0,delta*6.0))
 	position.y=absf(sin(gait))*movement_blend*.028 + sin(idle_clock*2.1)*.003
 	if pivots.has("TorsoPivot"):
 		var torso:Node3D=pivots["TorsoPivot"]
