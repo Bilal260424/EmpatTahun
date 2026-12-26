@@ -4,6 +4,7 @@ class_name ActorVisual
 var model: Node3D
 var pivots: Dictionary = {}
 var gait:float=0.0
+var idle_shift:float=0.0
 var movement_blend:float=0.0
 var idle_clock:float=0.0
 var current_profile:Dictionary={}
@@ -68,6 +69,9 @@ func _style_node(n:Node,profile:Dictionary,cache:Dictionary) -> void:
 			n.visible=nn.split("_")[1] in profile.get("accessories",[])
 		if nn.begins_with("Backpack") and not n is MeshInstance3D: n.visible=bool(profile["backpack"])
 	if n is MeshInstance3D and n.mesh:
+		n.visibility_range_end=36.0
+		if nn.begins_with("Eye") or nn.begins_with("Iris") or nn.begins_with("Brow") or nn.begins_with("Acc_"):
+			n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for part in ["HeadSkin","EyeL","EyeR","IrisL","IrisR","BrowL","BrowR","NoseBridge","NoseTip","Mouth","EarL","EarR"]:
 			if nn.begins_with(part):
 				face[part]=n
@@ -115,6 +119,14 @@ func set_face_variant(value:int)->void:
 func set_mood(value:String)->void:
 	mood=value
 
+func set_backpack_visible(value:bool)->void:
+	if is_instance_valid(model):_set_backpack_nodes(model,value)
+
+func _set_backpack_nodes(node:Node,value:bool)->void:
+	if node is Node3D and str(node.name).begins_with("Backpack") and not node is MeshInstance3D:
+		node.visible=value and bool(current_profile.get("backpack",false))
+	for child in node.get_children():_set_backpack_nodes(child,value)
+
 func update_expression(delta:float)->void:
 	blink_clock+=delta
 	face_update_clock+=delta
@@ -146,11 +158,14 @@ func _pose(id:String,angle:float,delta:float) -> void:
 func animate_walk(delta:float,speed:float) -> void:
 	idle_clock+=delta
 	update_expression(delta)
-	movement_blend=lerpf(movement_blend,clampf(speed/3.2,0,1),minf(1.0,delta*9.0))
-	gait+=delta*(2.5+speed*2.1)
-	var stride:float=sin(gait)*movement_blend
-	_pose("PivotArmL",.28 if carrying else stride*.49,delta)
-	_pose("PivotArmR",.54 if carrying else -stride*.49,delta)
+	movement_blend=lerpf(movement_blend,clampf(speed/4.75,0,1),minf(1.0,delta*9.0))
+	gait+=speed*delta*3.65
+	idle_shift=sin(idle_clock*1.35)*0.018*(1.0-movement_blend)
+	var run_blend:float=clampf((speed-3.35)/1.25,0.0,1.0)
+	var stride:float=sin(gait)*movement_blend*(1.0+run_blend*.22)
+	_pose("TorsoPivot",-run_blend*.10,delta)
+	_pose("PivotArmL",.28 if carrying else stride*(.49+run_blend*.13),delta)
+	_pose("PivotArmR",.54 if carrying else -stride*(.49+run_blend*.13),delta)
 	_pose("PivotForearmL",.55 if carrying else -.10+absf(stride)*.19,delta)
 	_pose("PivotForearmR",1.06 if carrying else -.10+absf(stride)*.19,delta)
 	_pose("PivotThighL",-stride*.60,delta)
@@ -158,6 +173,14 @@ func animate_walk(delta:float,speed:float) -> void:
 	_pose("PivotShinL",maxf(0,stride)*.6,delta)
 	_pose("PivotShinR",maxf(0,-stride)*.6,delta)
 	position.y=absf(sin(gait))*movement_blend*.028 + sin(idle_clock*2.1)*.003
+	if pivots.has("TorsoPivot"):
+		var torso:Node3D=pivots["TorsoPivot"]
+		torso.rotation.z=idle_shift+cos(gait)*movement_blend*.025
+	for arm_id:String in ["PivotArmL","PivotArmR"]:
+		if pivots.has(arm_id):
+			var arm:Node3D=pivots[arm_id]
+			var side:float=1.0 if arm_id=="PivotArmL" else -1.0
+			arm.rotation.z=lerpf(arm.rotation.z,side*(.045+movement_blend*.025),minf(1.0,delta*6.0))
 	if pivots.has("HeadPivot"):
 		var head:Node3D=pivots["HeadPivot"]
 		head.rotation.z=sin(idle_clock*1.6)*.014*(1-movement_blend)

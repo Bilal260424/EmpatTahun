@@ -28,6 +28,8 @@ var toast_timeout: float = 0.0
 const BODY:Font=preload("res://assets/fonts/BodySans.ttf")
 const HEADING:Font=preload("res://assets/fonts/SignSans.ttf")
 var mobile_mode: bool = false
+var dialog_dismissible:bool=true
+var action_touch_index:int=-1
 
 func _ready() -> void:
 	root = Control.new()
@@ -99,8 +101,10 @@ func _ready() -> void:
 	action_button.pressed.connect(func(): action.emit("interact"))
 	action_button.disabled = true
 
-	help_label = _label("WASD / panah  •  tahan klik kanan: kamera  •  M: agenda",15,Color("#e8e0ce"))
-	_place(help_label,0,1,0,1,22,-32,650,-9)
+	help_label = _label("WASD / panah  •  tahan klik kanan: kamera  •  M: agenda",15,Color("#f2eadb"))
+	var help_panel:=_panel(Color("#263b38"))
+	_place(help_panel,0,1,0,1,16,-42,670,-8)
+	help_panel.add_child(help_label)
 
 	joystick_hint = _panel()
 	_place(joystick_hint,0,1,0,1,24,-205,166,-65)
@@ -123,20 +127,20 @@ func _ready() -> void:
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(overlay)
-	dialog_panel = _panel(Color("#f4ead7"))
+	dialog_panel = _panel(Color("#233633"))
 	dialog_panel.set_anchor(SIDE_LEFT,0.5)
 	dialog_panel.set_anchor(SIDE_RIGHT,0.5)
 	dialog_panel.set_anchor(SIDE_TOP,0.5)
 	dialog_panel.set_anchor(SIDE_BOTTOM,0.5)
-	dialog_panel.offset_left = -404
-	dialog_panel.offset_right = 404
+	dialog_panel.offset_left = -420
+	dialog_panel.offset_right = 420
 	dialog_panel.offset_top = -312
 	dialog_panel.offset_bottom = 312
 	overlay.add_child(dialog_panel)
 	var layout := VBoxContainer.new()
-	layout.add_theme_constant_override("separation",12)
+	layout.add_theme_constant_override("separation",16)
 	dialog_panel.add_child(layout)
-	dialog_title = _label("",32,Color("#72432c"))
+	dialog_title = _label("",34,Color("#f3d29a"))
 	dialog_title.add_theme_font_override("font",HEADING)
 	dialog_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layout.add_child(dialog_title)
@@ -150,7 +154,7 @@ func _ready() -> void:
 	contents.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	contents.add_theme_constant_override("separation",16)
 	dialog_scroll.add_child(contents)
-	dialog_text = _label("",25,Color("#352f29"))
+	dialog_text = _label("",22,Color("#eee8da"))
 	dialog_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dialog_text.size_flags_vertical = Control.SIZE_FILL
 	contents.add_child(dialog_text)
@@ -160,6 +164,18 @@ func _ready() -> void:
 	contents.add_child(dialog_buttons)
 	overlay.hide()
 	set_mobile(OS.has_feature("mobile") or DisplayServer.is_touchscreen_available())
+
+func _input(event:InputEvent)->void:
+	if not mobile_mode:return
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			if action_button.get_global_rect().has_point(event.position):
+				action_touch_index=event.index
+				action.emit("interact")
+				get_viewport().set_input_as_handled()
+		elif event.index==action_touch_index:
+			action_touch_index=-1
+			get_viewport().set_input_as_handled()
 
 func _process(delta: float) -> void:
 	if toast_timeout > 0.0:
@@ -195,8 +211,8 @@ func _style(color: Color, rounding: int = 10) -> StyleBoxFlat:
 
 func _panel(color: Color = Color(0.96,0.91,0.83,0.96)) -> PanelContainer:
 	var p := PanelContainer.new()
-	var sty := _style(color,10)
-	sty.border_color = Color("#b69a78")
+	var sty := _style(color,14)
+	sty.border_color = Color("#829080")
 	sty.set_border_width_all(1)
 	p.add_theme_stylebox_override("panel",sty)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -217,12 +233,12 @@ func _button(value: String) -> Button:
 	b.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	b.custom_minimum_size.y = 52
 	b.add_theme_font_override("font",HEADING)
-	b.add_theme_font_size_override("font_size",21)
+	b.add_theme_font_size_override("font_size",19)
 	b.add_theme_color_override("font_color",Color("#fff5df"))
 	b.add_theme_color_override("font_disabled_color",Color("#9a9182"))
-	b.add_theme_stylebox_override("normal",_style(Color("#80553b"),7))
-	b.add_theme_stylebox_override("hover",_style(Color("#ad7450"),7))
-	b.add_theme_stylebox_override("pressed",_style(Color("#5b3d2c"),7))
+	b.add_theme_stylebox_override("normal",_style(Color("#405c55"),7))
+	b.add_theme_stylebox_override("hover",_style(Color("#597a6d"),7))
+	b.add_theme_stylebox_override("pressed",_style(Color("#2b443e"),7))
 	b.add_theme_stylebox_override("disabled",_style(Color("#d8cbaf"),7))
 	return b
 
@@ -264,7 +280,8 @@ func set_prompt(value: String) -> void:
 	prompt.text = value if value != "" else "Dekati orang atau objek untuk berinteraksi"
 	action_button.disabled = value == ""
 
-func show_dialog(title_text: String, body_text: String, choices: Array) -> void:
+func show_dialog(title_text: String, body_text: String, choices: Array, dismissible:bool=true) -> void:
+	dialog_dismissible=dismissible
 	var previous_scroll:int=dialog_scroll.scroll_vertical if overlay.visible and dialog_title.text==title_text else 0
 	dialog_title.text = title_text
 	dialog_text.text = body_text

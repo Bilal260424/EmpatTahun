@@ -18,6 +18,7 @@ var external_move: Vector2 = Vector2.ZERO
 var carry_prop:MeshInstance3D
 var holding_book:bool=false
 var weather_speed:float=1.0
+var camera_sensitivity:float=1.0
 
 func _ready() -> void:
 	collision_layer=2
@@ -51,7 +52,9 @@ func _physics_process(delta: float) -> void:
 		input_vec += stick + external_move
 		input_vec = input_vec.limit_length(1.0)
 	var movement := Vector3(input_vec.x, 0, input_vec.y).rotated(Vector3.UP, camera_yaw)
-	var speed: float = 3.05 if not Input.is_physical_key_pressed(KEY_SHIFT) else 4.75
+	# Full joystick deflection also runs on touch devices.
+	var running:bool=Input.is_physical_key_pressed(KEY_SHIFT) or stick.length()>.92
+	var speed: float = 4.75 if running else 3.05
 	speed*=need_speed*weather_speed*(.89 if holding_book else 1.0)
 	var accel:float=13.0 if movement.length()>0.05 else 17.0
 	if locked:
@@ -76,9 +79,9 @@ func _physics_process(delta: float) -> void:
 func _update_camera(delta: float) -> void:
 	if not is_instance_valid(view):
 		return
-	var target := global_position + Vector3(0.0, 1.26, 0.0)
-	var distance:float=minf(cam_distance,3.4) if indoors else cam_distance
-	var pitch:float=minf(camera_pitch,.45) if indoors else camera_pitch
+	var target := global_position + Vector3(.18 if indoors else 0.0, 1.28, 0.0)
+	var distance:float=minf(cam_distance,3.85) if indoors else cam_distance
+	var pitch:float=maxf(camera_pitch,.58) if indoors else camera_pitch
 	var offset := Vector3(0, sin(pitch) * distance, cos(pitch) * distance).rotated(Vector3.UP, camera_yaw)
 	var desired := target + offset
 	var query := PhysicsRayQueryParameters3D.create(target, desired)
@@ -100,8 +103,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if locked:
 		return
 	if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
-		camera_yaw -= event.relative.x * 0.006
-		camera_pitch = clampf(camera_pitch + event.relative.y * 0.004, 0.18, 1.05)
+		camera_yaw -= event.relative.x * 0.006 * camera_sensitivity
+		camera_pitch = clampf(camera_pitch + event.relative.y * 0.004 * camera_sensitivity, 0.18, 1.05)
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			cam_distance = maxf(cam_distance - 0.6, 2.7)
@@ -125,8 +128,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.index == move_touch:
 			stick = ((event.position - touch_origin) / 65.0).limit_length(1.0)
 		elif event.index == look_touch:
-			camera_yaw -= event.relative.x * 0.005
-			camera_pitch = clampf(camera_pitch + event.relative.y * 0.004, 0.18, 1.05)
+			camera_yaw -= event.relative.x * 0.005 * camera_sensitivity
+			camera_pitch = clampf(camera_pitch + event.relative.y * 0.004 * camera_sensitivity, 0.18, 1.05)
 
 func reset_touch() -> void:
 	move_touch = -1
@@ -146,6 +149,9 @@ func teleport(at:Vector3) -> void:
 	camera_yaw=0.0
 	visual.rotation.y=0.0
 	_update_camera(1.0)
+
+func set_backpack_visible(value:bool)->void:
+	if is_instance_valid(visual):visual.set_backpack_visible(value)
 
 func set_carrying(active:bool) -> void:
 	holding_book=active

@@ -94,7 +94,7 @@ func build_street() -> void:
 	# Each commercial building has its own frontage, color and merchandise.
 	shop(Vector3(8.8,0,4.2),Vector2(6.4,6.0),Color("#e4ccad"),"WARTEG RATNA",Color("#916a32"),true)
 	named_buildings["warteg"]=Vector3(8.8,0,4.2)
-	shop(Vector3(8.8,0,-4.2),Vector2(6.4,5.5),Color("#deceb3"),"WARUNG MADURA",Color("#795637"),false)
+	shop(Vector3(8.8,0,-4.2),Vector2(6.4,5.5),Color("#deceb3"),"WARUNG ABAH TOTO",Color("#795637"),false)
 	named_buildings["madura"]=Vector3(8.8,0,-4.2)
 	retail(Vector3(9.0,0,14.25),Vector2(7.0,6.7),"INDOAPRIL",Color("#b32e2e"),Color("#ecc34d"),false,"grocery")
 	named_buildings["indoapril"]=Vector3(9,0,14.25)
@@ -108,7 +108,7 @@ func build_street() -> void:
 	shop(Vector3(8.7,0,-24.5),Vector2(6.4,5.6),Color("#d4ccb5"),"BIMO ELEKTRONIK",Color("#395c79"),false,true)
 	named_buildings["electronics"]=Vector3(8.7,0,-24.5)
 	# A continuous hawker row (the kiosks share a covered strip, not isolated carts).
-	var stall_names:Array[String]=["GOR. ANDI","KOPI UNI","BUAH TONO","BAKSO EKO"]
+	var stall_names:Array[String]=["GORENGAN IBU SOPI","KOPI UNI","BUAH TONO","BAKSO EKO"]
 	var stall_styles:Array[String]=["fried","coffee","fruit","soup"]
 	var stall_colors:Array[Color]=[Color("#b56c34"),Color("#54725a"),Color("#bd8e36"),Color("#8c4b33")]
 	box_at(Vector3(6.12,.02,-13.25),Vector3(2.0,.04,10.0),Color("#c4b18e"),false,"paver",4)
@@ -144,6 +144,12 @@ func build_street() -> void:
 	for z:float in [-27,-16,-5,7,18,29]:pole(Vector3(-5.20,0,z))
 	for i in range(5):
 		var zz:Array=[-27,-16,-5,7,18,29]
+		for offset:float in [-.16,.16]:
+			var a:=Vector3(-5.20+offset,3.48,zz[i])
+			var b:=Vector3(-5.20+offset,3.48,zz[i+1])
+			var mid:Vector3=(a+b)*.5-Vector3(0,.42,0)
+			rod(a,mid,.012,Color("#393a35"))
+			rod(mid,b,.012,Color("#393a35"))
 		rod(Vector3(-5.20,3.6,zz[i]),Vector3(-5.20,3.4,(zz[i]+zz[i+1])*.5),.012,Color("#373931"))
 		rod(Vector3(-5.20,3.4,(zz[i]+zz[i+1])*.5),Vector3(-5.20,3.6,zz[i+1]),.012,Color("#373931"))
 	for at:Vector3 in [Vector3(-19.8,0,22),Vector3(20.5,0,9.0),Vector3(-15.4,0,-20),Vector3(20.5,0,-18),Vector3(-7,0,34)]:
@@ -163,7 +169,7 @@ func build_street() -> void:
 		walker.position=Vector3(lane,0,-27.0+i*14.0)
 		var direction:float=1.0 if i%2==0 else -1.0
 		walker.rotation.y=PI if direction>0 else 0.0
-		add_box_collider(walker,Vector3(0,.86,0),Vector3(.45,1.72,.45),2)
+		# Ambient walkers do not block the sidewalk.
 		walkers.append({"node":walker,"direction":direction,"speed":1.05+(i%3)*.15})
 	# Academic zone connection (accessible from street, not a completed university map).
 	box_at(Vector3(-5.55,1.65,-34.2),Vector3(.19,3.3,.19),Color("#665746"),true,"metal")
@@ -174,6 +180,7 @@ func build_street() -> void:
 
 func retail(at:Vector3,size:Vector2,title:String,accent:Color,secondary:Color,front_east:bool,kind:String)->void:
 	var facing:float=1.0 if front_east else -1.0
+	at.x+=facing*.42
 	var front:float=facing*size.x*.5
 	# Ventilated flat roof and prominent double-color fascia. No borrowed logos.
 	box_at(at+Vector3(0,.055,0),Vector3(size.x,.10,size.y),Color("#d8cbb3"),false,"tile",2.5)
@@ -182,7 +189,13 @@ func retail(at:Vector3,size:Vector2,title:String,accent:Color,secondary:Color,fr
 	box_at(at+Vector3(0,3.17,0),Vector3(size.x+.35,.18,size.y+.4),Color("#9d9a8d"),true,"metal")
 	box_at(at+Vector3(front+facing*.11,2.69,0),Vector3(.24,.17,size.y+.12),secondary)
 	board(at+Vector3(front+facing*.085,2.97,0),Vector3(.19,.50,size.y+.12),title,accent,Color("#fff5de"),.012,PI/2 if front_east else -PI/2)
-	box_at(at+Vector3(front+facing*.45,2.43,0),Vector3(1.15,.12,size.y+.2),accent,false,"metal")
+	# One canopy, one fascia: separate vertical bands to avoid coplanar signage.
+	box_at(at+Vector3(front+facing*.48,2.48,0),Vector3(1.08,.12,size.y+.20),accent,false,"metal")
+	box_at(at+Vector3(front+facing*1.00,2.46,0),Vector3(.08,.16,size.y+.20),secondary,false,"metal")
+	if kind=="grocery":
+		# Door trim only; the main fascia carries the shop name.
+		for side:float in [-1,1]:
+			box_at(at+Vector3(front+facing*.22,1.16,side*.99),Vector3(.12,2.30,.13),secondary)
 	# Shop windows are opaque-tinted stylised glass. Central doorway is open.
 	for side:float in [-1,1]:
 		var length:float=size.y*.5-.91
@@ -195,13 +208,8 @@ func retail(at:Vector3,size:Vector2,title:String,accent:Color,secondary:Color,fr
 		board(at+Vector3(front+facing*.15,1.15,mid),Vector3(.05,.54,.72),"SANDANG" if kind=="fashion" else "BUKA",secondary,Color("#3a392d"),.005,PI/2 if front_east else -PI/2)
 	for z:float in [-.93,.93]:box_at(at+Vector3(front,1.15,z),Vector3(.25,2.3,.13),accent,true,"metal")
 	box_at(at+Vector3(front,2.42,0),Vector3(.20,.24,1.88),accent,true)
-	# Roadside marker stands in frontage, never blocks the sidewalk.
-	var sign_pos:=at+Vector3(front+facing*.48,0,size.y*.5-.5)
-	box_at(sign_pos+Vector3(0,1.44,0),Vector3(.15,2.88,.15),Color("#5e594c"),true,"metal")
-	box_at(sign_pos+Vector3(0,2.70,0),Vector3(.20,.48,.98),secondary)
-	board(sign_pos+Vector3(0,3.06,0),Vector3(.20,.63,1.1),title,accent,Color("#fff4dc"),.0055,PI/2 if front_east else -PI/2)
-	sign_at(sign_pos+Vector3(-facing*.112,3.06,0),title,Color("#fff4dc"),.003,-PI/2 if front_east else PI/2)
-	shop_signs[title]=sign_pos
+	# Interaction anchor is invisible; no duplicate sign over the fascia.
+	shop_signs[title]=at+Vector3(front+facing*.48,0,size.y*.5-.5)
 	# Display racks are positioned out of the central aisle.
 	for side:float in [-1,1]:
 		var rack:=at+Vector3(-facing*1.05,0,side*(size.y*.5-1.1))
@@ -258,13 +266,10 @@ func build_horizon()->void:
 			var z:float=-58.0+float(i)*19
 			sphere_at(Vector3(side*(39.0+float(i%3)*6),3.3+float(i%3)*1.25,z),Vector3(24,11+float(i%3)*4,26),Color("#768d7a"))
 			box_at(Vector3(side*30.5,2.8+float(i%2),z*.79),Vector3(6.5,5.6+float(i%2)*2,7.9),Color("#acaa94"),false,"plaster")
-	for z:float in [-54,55]:
+	for z:float in [-70,70]:
 		for x in range(-40,41,13):
 			sphere_at(Vector3(float(x),2.9,z),Vector3(24,12,21),Color("#92a696"))
-	cloud_root=Node3D.new();cloud_root.name="CloudBanks";target_root.add_child(cloud_root)
-	for i in range(7):
-		var at:=Vector3(-40.0+float(i)*15,15.0+float(i%3)*2,-53.0+float(i%2)*92.0)
-		for j in range(3):sphere_at(at+Vector3(float(j)*3.6,0,0),Vector3(9,2.1,5),Color("#f4ead6"),cloud_root)
+	# Sky is rendered by DayAtmosphere; avoid floating low-poly cloud blobs.
 
 func build_campus()->void:
 	var cx:float=CAMPUS_CENTER
@@ -324,6 +329,10 @@ func build_dorm(id:String,cx:float,wall:Color) -> void:
 		bed(Vector3(cx-4.72,0,z+0.45),Color("#758f8b") if id=="male" else Color("#b78c86"))
 		desk(Vector3(cx-3.3,0,z-1.1))
 		box_at(Vector3(cx-4.85,.80,z-1.15),Vector3(.80,1.6,.70),Color("#bd9b78"),true,"wood")
+		# Wardrobe panels and pulls face into the room.
+		for dz:float in [-.17,.17]:
+			box_at(Vector3(cx-4.44,.86,z-1.15+dz),Vector3(.035,1.38,.30),Color("#a98969"),false,"wood")
+			box_at(Vector3(cx-4.40,.91,z-1.15+dz*.28),Vector3(.055,.17,.035),Color("#d8c79f"))
 	bed(Vector3(cx+4.65,0,-2.5),Color("#8493a3"))
 	desk(Vector3(cx+3.05,0,-3.6))
 	# Shared lounge and laundry corner.
@@ -382,11 +391,12 @@ func box_at(at:Vector3,size:Vector3,color:Color,solid:bool=false,tex:String="",t
 	if solid:add_box_collider(parent_node,at,size)
 	return m
 
-func add_box_collider(host:Node3D,at:Vector3,size:Vector3,layer:int=1)->StaticBody3D:
-	var body:=StaticBody3D.new()
-	body.name="Solid"
+func add_box_collider(host:Node3D,at:Vector3,size:Vector3,layer:int=1)->AnimatableBody3D:
+	var body:=AnimatableBody3D.new()
+	body.name="MovingPedestrianCollider"
 	body.collision_layer=layer
 	body.collision_mask=0
+	body.sync_to_physics=true
 	var coll:=CollisionShape3D.new()
 	var shape:=BoxShape3D.new();shape.size=size
 	coll.shape=shape;body.add_child(coll);host.add_child(body);body.position=at
@@ -530,7 +540,12 @@ func bed(at:Vector3,color:Color) -> void:
 	box_at(at+Vector3(0,.51,0),Vector3(.93,.20,1.84),Color("#e2ddd0"))
 	box_at(at+Vector3(0,.62,.20),Vector3(.94,.08,1.3),color)
 	box_at(at+Vector3(0,.66,-.64),Vector3(.70,.15,.39),Color("#e4dfd0"))
-	box_at(at+Vector3(0,.60,-.96),Vector3(.98,1.08,.09),Color("#b19a77"),false,"wood")
+	# Folded blanket hem, pillow seam, and framed headboard.
+	box_at(at+Vector3(0,.67,-.96),Vector3(.98,.85,.09),Color("#b19a77"),false,"wood")
+	box_at(at+Vector3(0,.665,-.30),Vector3(.92,.025,.16),color.lightened(.16))
+	box_at(at+Vector3(0,.75,-.64),Vector3(.63,.025,.31),Color("#eee6d6"))
+	for x:float in [-.44,.44]:
+		box_at(at+Vector3(x,.65,-.90),Vector3(.055,.82,.055),Color("#806b53"),false,"wood")
 
 func desk(at:Vector3) -> void:
 	box_at(at+Vector3(0,.77,0),Vector3(1.20,.12,.70),Color("#ad9472"),true,"wood")
@@ -538,6 +553,12 @@ func desk(at:Vector3) -> void:
 		for z:float in [-.25,.25]: box_at(at+Vector3(x,.36,z),Vector3(.09,.72,.09),Color("#877358"))
 	box_at(at+Vector3(0,.84,-.08),Vector3(.34,.045,.25),Color("#727f83"))
 	box_at(at+Vector3(0,1.00,-.21),Vector3(.34,.28,.035),Color("#4d5a61"))
+	# Keyboard, notebook and pencil cup are small non-blocking props.
+	box_at(at+Vector3(0,.866,-.07),Vector3(.27,.012,.12),Color("#454f52"))
+	box_at(at+Vector3(.40,.845,.10),Vector3(.22,.035,.29),Color("#d9c9a5"))
+	cylinder_at(at+Vector3(-.43,.93,-.15),.075,.19,Color("#7b8b79"))
+	for x:float in [-.46,-.42,-.39]:
+		box_at(at+Vector3(x,1.07,-.15),Vector3(.014,.19,.014),Color("#a86c44"))
 
 func bench(at:Vector3,sideways:bool=false) -> void:
 	var size:Vector3=Vector3(.40,.11,1.3) if sideways else Vector3(1.3,.11,.4)
@@ -621,8 +642,7 @@ func update_traffic(delta:float,minute:int,player_at:Vector3,active:bool) -> voi
 		var item:Dictionary=walkers[i]
 		var walker:ActorVisual=item["node"]
 		walker.visible=i<2 if reduced_detail else (busy or i<2)
-		for child in walker.get_children():
-			if child is StaticBody3D:child.collision_layer=2 if walker.visible else 0
+		
 		if not walker.visible:continue
 		var direction:float=item["direction"]
 		var speed:float=item["speed"]
@@ -679,33 +699,53 @@ func apply_decor(dorm:String,choices:Dictionary)->void:
 
 
 func batch_static_geometry()->void:
-	# Preserve collision bodies, interactive meshes, NPCs and movable props.
-	# Partition by spatial cell + shared material so distant groups can be culled.
+	# Batch static box, sphere and cylinder primitives by material and spatial cell.
+	# Collision bodies, signs, interactive roots and moving actors remain independent.
 	for zone_id in roots:
 		var host:Node3D=roots[zone_id]
 		var buckets:Dictionary={}
 		for child in host.get_children():
-			if not child is MeshInstance3D or not child.mesh is BoxMesh or child in books.values():continue
+			if not child is MeshInstance3D or child in books.values():continue
 			var material:Material=child.material_override
 			if material==null:continue
+			var kind:String=""
+			if child.mesh is BoxMesh:kind="box"
+			elif child.mesh is SphereMesh:kind="sphere"
+			elif child.mesh is CylinderMesh:kind="cylinder"
+			else:continue
 			var cell:=Vector2i(floori(child.position.x/8.0),floori(child.position.z/8.0))
-			var key:String=str(material.get_instance_id())+":"+str(cell)
+			var key:String=kind+":"+str(material.get_instance_id())+":"+str(cell)
 			if not buckets.has(key):buckets[key]=[]
 			buckets[key].append(child)
-		for group in buckets.values():
+		for key in buckets:
+			var group:Array=buckets[key]
 			if group.size()<3:continue
+			var kind:String=key.split(":")[0]
 			var mm:=MultiMesh.new()
 			mm.transform_format=MultiMesh.TRANSFORM_3D
-			mm.mesh=BoxMesh.new()
+			match kind:
+				"box":mm.mesh=BoxMesh.new()
+				"sphere":
+					var sphere:=SphereMesh.new();sphere.radius=.5;sphere.height=1.0;sphere.radial_segments=9;sphere.rings=5
+					mm.mesh=sphere
+				"cylinder":
+					var cylinder:=CylinderMesh.new();cylinder.top_radius=.5;cylinder.bottom_radius=.5;cylinder.height=1.0;cylinder.radial_segments=10
+					mm.mesh=cylinder
 			mm.instance_count=group.size()
 			var instance:=MultiMeshInstance3D.new()
 			instance.multimesh=mm
 			instance.material_override=group[0].material_override
+			instance.visibility_range_end=52.0
+			instance.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			host.add_child(instance)
 			for i in group.size():
 				var child:MeshInstance3D=group[i]
-				# Godot BoxMesh default size is (1,1,1); use original local dimensions.
-				mm.set_instance_transform(i,child.transform.scaled_local(child.mesh.size))
+				var transform:Transform3D=child.transform
+				if kind=="box":transform=transform.scaled_local(child.mesh.size)
+				elif kind=="cylinder":
+					var source:CylinderMesh=child.mesh
+					transform=transform.scaled_local(Vector3(source.top_radius*2.0,source.height,source.bottom_radius*2.0))
+				mm.set_instance_transform(i,transform)
 				host.remove_child(child)
 				child.queue_free()
 			static_batched+=group.size()
