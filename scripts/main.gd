@@ -332,11 +332,19 @@ func target_label(id:String)->String:
 	return ""
 
 func dialog(title_text:String,body:String,choices:Array,dismissible:bool=true)->void:
+	# Only the speaking NPC gestures; menus do not animate the whole cast.
+	for id in npcs:
+		var speaker:LocalNPC=npcs[id]
+		if is_instance_valid(speaker.visual):
+			speaker.visual.set_social_pose("greet" if speaker.display_name==title_text else "none")
 	player.locked=true
 	player.reset_touch()
 	hud.show_dialog(title_text,body,choices,dismissible)
 
 func close_dialog()->void:
+	for id in npcs:
+		var speaker:LocalNPC=npcs[id]
+		if is_instance_valid(speaker.visual):speaker.visual.set_social_pose("none")
 	quiz_active=false
 	hud.hide_dialog()
 	player.locked=creator.is_open()
