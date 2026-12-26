@@ -217,8 +217,8 @@ func _process(delta:float)->void:
 	else:hud.set_prompt("")
 	for id in npcs:
 		var n:LocalNPC=npcs[id]
-		n.nameplate.visible=n.visible and n.global_position.distance_to(player.global_position)<4.4 and not creator.is_open()
-		if n.nameplate.visible:n.nameplate.look_at(player.view.global_position,Vector3.UP,true)
+		# Names are shown in the interaction prompt, not floating above the street.
+		n.nameplate.visible=false
 		n.player_at=player.global_position
 		n.frozen=pause_active()
 	atmosphere.update(delta,day,minute,player.global_position,zone in ["outside","campus"],low_detail)
