@@ -1158,6 +1158,7 @@ func self_test()->void:
 	ok=expect(SEMESTER.clean(JSON.parse_string(JSON.stringify(ledger)))==ledger and SEMESTER.ending_for({"study":3,"work":1,"social":0})=="akademik","semester save roundtrip and ending") and ok
 	ok=expect(DAILY_LIFE.daily(1).size()==2 and DAILY_LIFE.contains(1,"social") and DAILY_LIFE.contains(1,"study") and not DAILY_LIFE.contains(1,"work") and DAILY_LIFE.contains(4,"work"),"rotating optional daily opportunities") and ok
 	ok=expect(neighborhood.marks.has("district_guide"),"district guide") and ok
+	ok=expect(target_label("district_guide")=="Baca peta Babakan" and target_label("counter_warteg")=="Lihat layanan toko","interaction prompts are labels only") and ok
 	for counter:String in ["counter_warteg","counter_warung","counter_electronics","counter_alfamada","counter_indoapril","counter_fashion"]:
 		ok=expect(neighborhood.marks.has(counter),"walk-in service "+counter) and ok
 	ok=expect(neighborhood.marks.has("water_station") and neighborhood.marks.has("courtyard_rest"),"courtyard interaction anchors") and ok
