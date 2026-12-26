@@ -71,6 +71,8 @@ func _construct(profile:Dictionary) -> void:
 		CastFinishing.attach(pivots["HeadPivot"],int(profile.get("variant",0)),profile["hair_color"],bool(profile.get("hero",false)),int(profile.get("style",0)))
 	if pivots.has("TorsoPivot"):
 		CostumeDetails.attach(pivots["TorsoPivot"],bool(profile.get("hero",false)),garment_key)
+		if bool(profile.get("hero",false)) and pivots.has("HeadPivot"):
+			CastFinishing.chaca_details(pivots["TorsoPivot"],pivots["HeadPivot"])
 
 func _style_node(n:Node,profile:Dictionary,cache:Dictionary) -> void:
 	var nn:String=str(n.name)
