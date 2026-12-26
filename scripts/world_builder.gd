@@ -908,6 +908,8 @@ func build_babakan_life()->void:
 	# Small neighborhood fixtures: direction signs, water tap and rubbish sorting.
 	direction_post(Vector3(-5.85,0,-29.4))
 	water_station(Vector3(-8.15,0,3.1))
+	marks["water_station"]=Vector3(-7.65,0,3.1)
+	marks["courtyard_rest"]=Vector3(-6.5,0,4.9)
 	waste_station(Vector3(6.35,0,7.9))
 	# Raised roof tanks and gutters are attached to homes, never floating.
 	for p:Vector3 in [Vector3(-18.4,0,1),Vector3(16.7,0,-4.5),Vector3(16.7,0,14.7)]:
