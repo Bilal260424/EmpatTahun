@@ -873,6 +873,9 @@ func add_relation(id:String,value:int)->void:
 func personal_line(id:String)->String:
 	var lines:Array=CastDesign.CONVERSATIONS.get(id,["Senang bertemu. Bagaimana perjalananmu hari ini?","Kapan-kapan mampir lagi, ya."])
 	var count:int=int(relations.get(id,{}).get("talks",0))
+	var score:int=int(relations.get(id,{}).get("score",0))
+	if score>=20 and CastDesign.FOLLOW_UPS.has(id) and count%2==0:
+		return str(CastDesign.FOLLOW_UPS[id])
 	return str(lines[count%lines.size()])
 
 func sync_daily()->void:
