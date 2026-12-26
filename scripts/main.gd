@@ -159,7 +159,7 @@ func spawn_npcs() -> void:
 		schedule(960,Vector3(5.62,0,-24.5),"Melayani")
 	],"outside","male",2)
 	spawn("ayu","Mbak Ayu","Pemilik Sela Sandang",Color("#864c62"),[schedule(0,Vector3(-7.20,0,-24.55),"Jaga toko")],"outside","female",2)
-	spawn("andi","Mas Andi","Pedagang gorengan",Color("#c28445"),[schedule(0,Vector3(6.90,0,-9.5),"Gorengan")])
+	spawn("andi","Ibu Sopi","Pemilik lapak gorengan",Color("#c28445"),[schedule(0,Vector3(6.90,0,-9.5),"Menjual gorengan")],"outside","female",4)
 	spawn("uni","Kak Uni","Pedagang kopi",Color("#436c62"),[schedule(0,Vector3(6.90,0,-12.0),"Kopi")],"outside","female",4)
 	spawn("tono","Pak Tono","Pedagang buah",Color("#8c6946"),[schedule(0,Vector3(6.90,0,-14.5),"Buah")])
 	spawn("eko","Pak Eko","Pedagang bakso",Color("#956032"),[schedule(0,Vector3(6.90,0,-17.0),"Bakso")])
