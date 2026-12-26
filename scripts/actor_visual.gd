@@ -22,6 +22,7 @@ var blink_clock:float=0.0
 var face_update_clock:float=0.0
 var social_pose:String="none"
 var social_clock:float=0.0
+var head_yaw:float=0.0
 const SKINS:Array[Color]=[Color("#ecc0a1"),Color("#c68b65"),Color("#a46b4d"),Color("#805239")]
 const SHIRTS:Array[Color]=[Color("#365f62"),Color("#bb7461"),Color("#747b54"),Color("#d0bf9e"),Color("#53516f")]
 const HAIRS:Array[Color]=[Color("#282322"),Color("#49312b"),Color("#645046")]
@@ -197,7 +198,7 @@ func animate_walk(delta:float,speed:float) -> void:
 		elif social_pose=="talk":
 			_pose("PivotForearmL",.18+sin(social_clock*2.8)*.09,delta)
 			_pose("PivotArmL",.13+sin(social_clock*2.8)*.05,delta)
-	if social_pose!="greet" and pivots.has("PivotArmR"):
+	if (social_pose!="greet" or speed>=.15) and pivots.has("PivotArmR"):
 		pivots["PivotArmR"].rotation.z=lerpf(pivots["PivotArmR"].rotation.z,0.0,minf(1.0,delta*6.0))
 	position.y=absf(sin(gait))*movement_blend*.028 + sin(idle_clock*2.1)*.003
 	if pivots.has("TorsoPivot"):
@@ -207,10 +208,18 @@ func animate_walk(delta:float,speed:float) -> void:
 		if pivots.has(arm_id):
 			var arm:Node3D=pivots[arm_id]
 			var side:float=1.0 if arm_id=="PivotArmL" else -1.0
-			arm.rotation.z=lerpf(arm.rotation.z,side*(.045+movement_blend*.025),minf(1.0,delta*6.0))
+			var target_z:float=side*(.045+movement_blend*.025)
+			if arm_id=="PivotArmR" and social_pose=="greet" and speed<.15:
+				var weight:float=minf(1.0,social_clock*4.0)*(1.0-smoothstep(1.2,2.2,social_clock))
+				target_z-=.55*weight
+			arm.rotation.z=lerpf(arm.rotation.z,target_z,minf(1.0,delta*6.0))
 	if pivots.has("HeadPivot"):
 		var head:Node3D=pivots["HeadPivot"]
-		head.rotation.z=sin(idle_clock*1.6)*.014*(1-movement_blend)
+		var speaking:float=1.0 if social_pose=="talk" and speed<.15 else 0.0
+		var target_yaw:float=sin(social_clock*1.7)*.12*speaking
+		head_yaw=lerpf(head_yaw,target_yaw,minf(1.0,delta*4.0))
+		head.rotation.y=head_yaw
+		head.rotation.z=sin(idle_clock*1.6)*.014*(1-movement_blend)+speaking*sin(social_clock*2.2)*.035
 
 func style_audit() -> Dictionary:
 	var stack:Array[Node]=[]
