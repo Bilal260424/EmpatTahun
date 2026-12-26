@@ -378,7 +378,7 @@ func interact(id:String)->void:
 	if id=="campus_exit" and zone=="campus":
 		close_dialog();set_zone("outside",Vector3(-4.1,.13,-32.6));return
 	if id=="academic_board":
-		dialog("Pengumuman PKU","Orientasi dijadwalkan pada Hari 8. Temui Dr. Maya untuk latihan persiapan akademik. Skor latihan tercatat di Agenda.",[opt("Agenda","agenda"),opt("Tutup","close")]);return
+		show_project_board();return
 	if id in ["clothing","ayu"]:
 		if minute>=540 and minute<1200:show_clothes()
 		else:dialog("Sela Sandang","Toko buka 09.00–20.00.",[opt("Tutup","close")])
@@ -463,6 +463,8 @@ func interact(id:String)->void:
 			dialog("Nara",speech,[opt("Ngobrol · 10 menit","talk_nara"),opt("Sampai nanti","close")])
 
 func handle_action(id:String)->void:
+	if id.begins_with("project_"):
+		complete_semester_project(id.trim_prefix("project_"));return
 	if id.begins_with("semester_week_"):
 		show_semester_week(id.trim_prefix("semester_week_").to_int());return
 	if id.begins_with("rel_"):
@@ -886,6 +888,40 @@ func personal_line(id:String)->String:
 		return str(CastDesign.FOLLOW_UPS[id])
 	return str(lines[count%lines.size()])
 
+func show_project_board()->void:
+	var w:int=SEMESTER.week(day)
+	var choices:Array=[]
+	var body:String="Orientasi dimulai hari 8. Setelah orientasi, pilih satu proyek opsional setiap minggu."
+	if w>=0:
+		body="Minggu %d · %s\n" % [w+1,SEMESTER.THEMES[w]]
+		if SEMESTER.project_done(semester,w):
+			body+="Proyek minggu ini sudah selesai: "+str(semester["projects"][str(w)])+"."
+		elif stage<3:
+			body+="Selesaikan pengenalan kos dahulu."
+		else:
+			body+="Pilih satu kontribusi proyek. 30 menit · energi -8. Tidak wajib."
+			choices.append(opt("Riset · poin akademik +15","project_study"))
+			choices.append(opt("Operasional · honor Rp12.000","project_work"))
+			choices.append(opt("Kolaborasi · relasi Nara +8","project_social"))
+	elif day>=SEMESTER.END_DAY:
+		body="Semester pertama selesai. Hasil tercatat di jurnal semester."
+	choices.append(opt("Jurnal semester","semester"))
+	choices.append(opt("Tutup","close"))
+	dialog("Papan proyek PKU",body,choices)
+
+func complete_semester_project(track:String)->void:
+	var w:int=SEMESTER.week(day)
+	if zone!="campus" or stage<3 or w<0 or SEMESTER.project_done(semester,w) or track not in SEMESTER.TRACKS or energy<8 or not can_spend_time(30):
+		close_dialog();hud.show_toast("Proyek belum bisa dikerjakan");return
+	if not SEMESTER.complete_project(semester,day,track):return
+	energy-=8
+	if track=="study":academic_points+=15
+	elif track=="work":cash+=12000
+	elif track=="social":add_relation("nara",8)
+	advance_time(30)
+	refresh()
+	dialog("Proyek selesai","Kontribusi "+str(SEMESTER.LABELS[track])+" tercatat di jurnal semester.",[opt("Tutup","close")])
+
 func review_semester()->void:
 	for w in range(SEMESTER.WEEKS):
 		SEMESTER.review_week(semester,w,day)
@@ -904,7 +940,7 @@ func show_semester()->void:
 		var counts:Dictionary=SEMESTER.totals(semester,start,day)
 		body="Minggu %d/8 · %s\nHari %d–%d\n\n" % [w+1,SEMESTER.THEMES[w],start,start+6]
 		body+="Hari aktif: akademik %d · kerja %d · relasi %d\n" % [counts["study"],counts["work"],counts["social"]]
-		body+="Satu aktivitas per kategori per hari tercatat. Bebas memilih ritme; tidak ada kewajiban mengisi semuanya."
+		body+="Satu aktivitas per kategori per hari tercatat. Proyek opsional tersedia di papan PKU.\n"+("Proyek minggu ini selesai." if SEMESTER.project_done(semester,w) else "Proyek minggu ini belum selesai.")
 	else:
 		body="Semester pertama selesai. Jejak perjalanan: "+str(semester.get("ending","seimbang"))+". Dunia tetap bisa dijelajahi."
 	var choices:Array=[]
