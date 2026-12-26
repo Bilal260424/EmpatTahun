@@ -485,6 +485,7 @@ func handle_action(id:String)->void:
 			roommate_memory[key]=int(roommate_memory.get(key,0))+1
 			add_relation(key,8)
 			advance_time(10)
+			mark_daily("social")
 			hud.show_toast(npcs[key].display_name+" mengingat percakapan kalian")
 		close_dialog();return
 	match id:
