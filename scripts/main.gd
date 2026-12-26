@@ -58,6 +58,9 @@ var testing:bool=false
 var low_detail:bool=OS.has_feature("mobile")
 var game_started:bool=false
 var save_load_error:String=""
+var settings:ConfigFile=ConfigFile.new()
+var camera_speed:int=1
+var volume_level:int=100
 
 func _notification(what:int)->void:
 	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_WM_CLOSE_REQUEST] and game_started and not creator.is_open():
@@ -81,6 +84,7 @@ func _ready() -> void:
 	player.position=neighborhood.spawn_at("outside")
 	add_child(player)
 	player.apply_profile(profile)
+	load_settings()
 	spawn_npcs()
 	hud=GameHUD.new()
 	add_child(hud)
@@ -339,6 +343,7 @@ func title_screen()->void:
 	game_started=false
 	var choices:Array=[opt("Buat karakter & mulai","start")]
 	if has_save():choices.append(opt("Lanjutkan permainan","load"))
+	choices.append(opt("Pengaturan","settings"))
 	dialog("EMPAT TAHUN","HARI 1 · H-7 Orientasi Mahasiswa Baru\n\nSebuah perjalanan baru dimulai di Buitenzorg. Buat karakter, temui Ibu Chaca, dan kenali penghuni Kos Bone.",choices,false)
 
 func accept_character(value:Dictionary)->void:
@@ -551,18 +556,54 @@ func handle_action(id:String)->void:
 				if day==8:dialog("Orientasi Mahasiswa Baru","Hari pertama orientasi dimulai di Institut Buitenzorg. Temui Kak Fikri untuk arahan kegiatan dan Dr. Maya untuk latihan PKU. Bawa agenda dan atur kebutuhan harianmu.",[opt("Buka agenda","agenda"),opt("Mulai hari","close")],false)
 				else:dialog("Hari %d · Pagi" % day,"Hari baru di Kos Bone. Tutorial yang belum selesai tetap tercatat. Kunjungi Institut Buitenzorg untuk latihan PKU dan kenalan dengan dosen. Anggaran baru masuk setiap tujuh hari.",[opt("Mulai hari","close")],false)
 			else:close_dialog()
-		"menu":dialog("Menu","Permainan dijeda. Progres tersimpan otomatis saat tidur, aplikasi dijeda, atau ditutup. Gunakan Simpan progres untuk membuat simpanan manual.",[opt("Lanjut","close"),opt("Simpan progres","save"),opt("Muat simpanan","load",not has_save()),opt("Kontrol PC / HP","toggle_mobile"),opt("Grafis: "+("Hemat" if low_detail else "Standar"),"toggle_graphics"),opt("Mulai baru","confirm_reset")])
+		"menu":dialog("Menu","Permainan dijeda. Progres tersimpan otomatis saat tidur, aplikasi dijeda, atau ditutup. Gunakan Simpan progres untuk membuat simpanan manual.",[opt("Lanjut","close"),opt("Simpan progres","save"),opt("Muat simpanan","load",not has_save()),opt("Pengaturan","settings"),opt("Mulai baru","confirm_reset")])
 		"save":
 			var done:bool=save_game()
 			close_dialog();hud.show_toast("Progres tersimpan" if done else "Gagal menyimpan")
 		"load":
 			if load_game():close_dialog();hud.show_toast("Progres dimuat")
 			else:dialog("Simpanan tidak tersedia",save_load_error if save_load_error!="" else "Simpanan tidak valid atau tidak ditemukan. File asli tidak diubah.",[opt("Kembali","close")])
-		"toggle_mobile":hud.set_mobile(not hud.mobile_mode);close_dialog()
-		"toggle_graphics":low_detail=not low_detail;apply_graphics();close_dialog();hud.show_toast("Grafis "+("hemat" if low_detail else "standar"))
+		"settings":show_settings()
+		"settings_back":
+			if game_started:handle_action("menu")
+			else:title_screen()
+		"volume_down":volume_level=maxi(0,volume_level-25);apply_settings();show_settings()
+		"volume_up":volume_level=mini(100,volume_level+25);apply_settings();show_settings()
+		"camera_speed":camera_speed=(camera_speed+1)%3;apply_settings();show_settings()
+		"toggle_mobile":hud.set_mobile(not hud.mobile_mode);apply_settings();show_settings()
+		"toggle_graphics":low_detail=not low_detail;apply_settings();show_settings()
 		"confirm_reset":dialog("Mulai permainan baru?","Buat karakter baru. Simpanan lama tidak ditimpa sampai kamu menyimpan lagi.",[opt("Buat karakter","start"),opt("Batal","close")])
 		_:close_dialog()
 	refresh()
+
+func load_settings()->void:
+	if settings.load("user://settings.cfg")==OK:
+		low_detail=bool(settings.get_value("display","low_detail",low_detail))
+		camera_speed=clampi(int(settings.get_value("camera","speed",1)),0,2)
+		volume_level=clampi(int(settings.get_value("audio","volume",100)),0,100)
+		hud.set_mobile(bool(settings.get_value("controls","touch",hud.mobile_mode)))
+	apply_settings(false)
+
+func apply_settings(persist:bool=true)->void:
+	apply_graphics()
+	player.camera_sensitivity=[0.65,1.0,1.4][camera_speed]
+	AudioServer.set_bus_volume_db(0,linear_to_db(maxf(0.0001,float(volume_level)/100.0)))
+	AudioServer.set_bus_mute(0,volume_level==0)
+	if persist:
+		settings.set_value("display","low_detail",low_detail)
+		settings.set_value("camera","speed",camera_speed)
+		settings.set_value("audio","volume",volume_level)
+		settings.set_value("controls","touch",hud.mobile_mode)
+		if settings.save("user://settings.cfg")!=OK:hud.show_toast("Pengaturan gagal disimpan")
+
+func show_settings()->void:
+	dialog("Pengaturan","Tampilan, kontrol, dan audio. Perubahan diterapkan langsung.",[
+		opt("Grafis: "+("Hemat" if low_detail else "Standar"),"toggle_graphics"),
+		opt("Kamera: "+["Pelan","Normal","Cepat"][camera_speed],"camera_speed"),
+		opt("Volume utama: %d%%  −" % volume_level,"volume_down",volume_level==0),
+		opt("Volume utama: %d%%  +" % volume_level,"volume_up",volume_level==100),
+		opt("Kontrol: "+("Sentuh" if hud.mobile_mode else "Keyboard"),"toggle_mobile"),
+		opt("Kembali","settings_back")])
 
 func apply_graphics()->void:
 	sun.shadow_enabled=not low_detail
