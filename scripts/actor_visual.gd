@@ -101,9 +101,9 @@ func _style_node(n:Node,profile:Dictionary,cache:Dictionary) -> void:
 func set_face_variant(value:int)->void:
 	face_variant=posmod(value,20)
 	# Original modular head variants. All reusable meshes; no extra GLBs.
-	var face_width:float=[1.0,.96,1.10,.91,1.04,1.13,.89,1.07,.94,1.02,1.08,.93,.99,1.12,.95,1.01,.90,1.05,.98,1.11][face_variant]
-	var eye_width:float=[1.0,1.12,.86,1.05,.91,1.10,.92,1.03,1.08,.98][face_variant%10]
-	var nose_size:float=[1.0,.85,1.20,.96,1.08,1.12,.88,1.18,.93,1.06][face_variant%10]
+	var face_width:float=float([1.0,.96,1.10,.91,1.04,1.13,.89,1.07,.94,1.02,1.08,.93,.99,1.12,.95,1.01,.90,1.05,.98,1.11][face_variant])
+	var eye_width:float=float([1.0,1.12,.86,1.05,.91,1.10,.92,1.03,1.08,.98][face_variant%10])
+	var nose_size:float=float([1.0,.85,1.20,.96,1.08,1.12,.88,1.18,.93,1.06][face_variant%10])
 	if pivots.has("HeadPivot"):
 		pivots["HeadPivot"].scale=Vector3(face_width,1.0+(face_variant%3-1)*.035,1.0)
 	for key in face:
