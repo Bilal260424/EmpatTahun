@@ -318,6 +318,8 @@ func target_label(id:String)->String:
 	if id.begins_with("bed_"):return "Gunakan tempat tidur"
 	if id.begins_with("desk_"):return "Letakkan buku di meja" if carrying else "Belajar di meja"
 	if id.begins_with("lounge_"):return "Bersantai di ruang bersama"
+	if id=="water_station":return "Minum air gratis"
+	if id=="courtyard_rest":return "Duduk di halaman"
 	if id=="kiosk":return "Lihat gorengan"
 	if id=="coffee":return "Pesan kopi"
 	if id=="fruit":return "Beli buah potong"
@@ -385,6 +387,10 @@ func interact(id:String)->void:
 		close_dialog();set_zone("campus",neighborhood.spawn_at("campus"));hud.show_toast("Institut Buitenzorg · Area PKU");return
 	if id=="campus_exit" and zone=="campus":
 		close_dialog();set_zone("outside",Vector3(-4.1,.13,-32.6));return
+	if id=="water_station":
+		dialog("Titik air Kos Bone","Isi ulang air minum gratis di halaman kos.",[opt("Minum · 3 menit","courtyard_drink"),opt("Kembali","close")]);return
+	if id=="courtyard_rest":
+		dialog("Bangku halaman","Duduk sebentar di halaman Kos Bone.",[opt("Istirahat · 15 menit","rest"),opt("Kembali","close")]);return
 	if id=="academic_board":
 		show_project_board();return
 	if id in ["clothing","ayu"]:
@@ -543,6 +549,10 @@ func handle_action(id:String)->void:
 			friend_count+=1;add_relation("nara",8);advance_time(10);close_dialog();hud.show_toast("Nara mengingat percakapan kalian")
 		"study":
 			study_count+=1;energy=maxi(0,energy-5);advance_time(25);mark_daily("study");semester_event("study");close_dialog();hud.show_toast("Persiapan orientasi · "+str(study_count)+" kali belajar")
+		"courtyard_drink":
+			if can_spend_time(3):
+				advance_time(3);water=minf(100,water+25);refresh();hud.show_toast("Minum air · Haus +25")
+			close_dialog()
 		"rest":
 			if can_spend_time(15):energy=mini(100,energy+6);advance_time(15);close_dialog();hud.show_toast("Istirahat · Energi +6")
 			else:close_dialog();hud.show_toast("Sudah terlalu malam untuk beristirahat")
