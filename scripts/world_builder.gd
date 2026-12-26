@@ -95,19 +95,25 @@ func build_street() -> void:
 	# Each commercial building has its own frontage, color and merchandise.
 	shop(Vector3(8.8,0,4.2),Vector2(6.4,6.0),Color("#e4ccad"),"WARTEG RATNA",Color("#916a32"),true)
 	named_buildings["warteg"]=Vector3(8.8,0,4.2)
+	marks["counter_warteg"]=Vector3(8.15,0,4.0)
 	shop(Vector3(8.8,0,-4.2),Vector2(6.4,5.5),Color("#deceb3"),"WARUNG ABAH TOTO",Color("#795637"),false)
 	named_buildings["madura"]=Vector3(8.8,0,-4.2)
+	marks["counter_warung"]=Vector3(8.15,0,-4.4)
 	retail(Vector3(9.0,0,14.25),Vector2(7.0,6.7),"INDOAPRIL",Color("#b32e2e"),Color("#ecc34d"),false,"grocery")
 	named_buildings["indoapril"]=Vector3(9,0,14.25)
+	marks["counter_indoapril"]=Vector3(10.5,0,14.25)
 	marks["indoapril"]=Vector3(4.95,0,14.25)
 	retail(Vector3(-10.0,0,-14.6),Vector2(7.0,6.4),"ALFAMADA",Color("#28734b"),Color("#d2bc75"),true,"grocery")
 	named_buildings["alfamada"]=Vector3(-10,0,-14.6)
+	marks["counter_alfamada"]=Vector3(-11.5,0,-14.6)
 	marks["alfamada"]=Vector3(-5.95,0,-14.6)
 	retail(Vector3(-9.7,0,-24.55),Vector2(6.5,6.4),"SELA SANDANG",Color("#87536a"),Color("#e9cbb7"),true,"fashion")
 	named_buildings["clothing"]=Vector3(-9.7,0,-24.55)
+	marks["counter_fashion"]=Vector3(-11.2,0,-24.55)
 	marks["clothing"]=Vector3(-5.95,0,-24.55)
 	shop(Vector3(8.7,0,-24.5),Vector2(6.4,5.6),Color("#d4ccb5"),"BIMO ELEKTRONIK",Color("#395c79"),false,true)
 	named_buildings["electronics"]=Vector3(8.7,0,-24.5)
+	marks["counter_electronics"]=Vector3(8.05,0,-24.7)
 	# A continuous hawker row (the kiosks share a covered strip, not isolated carts).
 	var stall_names:Array[String]=["GORENGAN IBU SOPI","KOPI UNI","BUAH TONO","BAKSO EKO"]
 	var stall_styles:Array[String]=["fried","coffee","fruit","soup"]
