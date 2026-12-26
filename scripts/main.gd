@@ -1043,6 +1043,7 @@ func walk_to(target:Vector3,steps:int=360)->bool:
 
 func self_test()->void:
 	var ok:bool=true
+	ok=expect(DAILY_LIFE.daily(1).size()==2 and DAILY_LIFE.contains(1,"social") and DAILY_LIFE.contains(1,"study") and not DAILY_LIFE.contains(1,"work") and DAILY_LIFE.contains(4,"work"),"rotating optional daily opportunities") and ok
 	await get_tree().physics_frame
 	ok=expect(npcs.size()==19 and neighborhood.traffic.size()==8 and player.visual.pivots.size()>=10,"nineteen residents/vendors/lecturers, eight animated traffic actors, 3D character pivots") and ok
 	creator.open(DEFAULT_PROFILE);await get_tree().process_frame
