@@ -1,5 +1,6 @@
 extends Node3D
 
+const SEMESTER=preload("res://scripts/semester_progress.gd")
 const DAILY_LIFE=preload("res://scripts/daily_life.gd")
 const SAVE_MANAGER=preload("res://scripts/save_manager.gd")
 
@@ -59,6 +60,7 @@ var testing:bool=false
 var low_detail:bool=OS.has_feature("mobile")
 var game_started:bool=false
 var save_load_error:String=""
+var semester:Dictionary=SEMESTER.fresh()
 var daily_progress:Dictionary={}
 var settings:ConfigFile=ConfigFile.new()
 var camera_speed:int=1
@@ -461,6 +463,8 @@ func interact(id:String)->void:
 			dialog("Nara",speech,[opt("Ngobrol · 10 menit","talk_nara"),opt("Sampai nanti","close")])
 
 func handle_action(id:String)->void:
+	if id.begins_with("semester_week_"):
+		show_semester_week(id.trim_prefix("semester_week_").to_int());return
 	if id.begins_with("rel_"):
 		show_relation_detail(id.trim_prefix("rel_"));return
 	if id.begins_with("social_"):
@@ -485,7 +489,7 @@ func handle_action(id:String)->void:
 			roommate_memory[key]=int(roommate_memory.get(key,0))+1
 			add_relation(key,8)
 			advance_time(10)
-			mark_daily("social")
+			mark_daily("social");semester_event("social")
 			hud.show_toast(npcs[key].display_name+" mengingat percakapan kalian")
 		close_dialog();return
 	match id:
@@ -502,12 +506,13 @@ func handle_action(id:String)->void:
 			if stage==1 and zone==assigned():
 				stage=2;advance_time(20)
 			close_dialog();hud.show_toast("Barang rapi. Buka agenda [M].")
+		"semester":show_semester()
 		"daily":show_daily()
 		"daily_claim_social","daily_claim_study","daily_claim_food","daily_claim_work":
 			claim_daily(id.trim_prefix("daily_claim_"))
 		"agenda":
 			if stage==2:stage=3;refresh()
-			dialog("Agenda · Hari %d" % day,str(profile["name"])+" · "+building_name()+"\n"+("Orientasi: Hari 8" if day<8 else "Masa orientasi dimulai") +"\nAnggaran mingguan Rp"+hud.money_text(weekly_allowance)+"\nLatihan PKU: "+str(academic_count)+" selesai · Poin "+str(academic_points)+("\nSkor terakhir "+str(last_quiz_score)+"/100" if last_quiz_score>=0 else "")+"\n\n"+quest_text(),[opt("Peluang hari ini","daily"),opt("Relasi","relations"),opt("Kembali","close")])
+			dialog("Agenda · Hari %d" % day,str(profile["name"])+" · "+building_name()+"\n"+("Orientasi: Hari 8" if day<8 else "Masa orientasi dimulai") +"\nAnggaran mingguan Rp"+hud.money_text(weekly_allowance)+"\nLatihan PKU: "+str(academic_count)+" selesai · Poin "+str(academic_points)+("\nSkor terakhir "+str(last_quiz_score)+"/100" if last_quiz_score>=0 else "")+"\n\n"+quest_text(),[opt("Jurnal semester","semester"),opt("Peluang hari ini","daily"),opt("Relasi","relations"),opt("Kembali","close")])
 		"meal_menu":open_cart("meal")
 		"shop_madura":open_cart("madura")
 		"shop_electronics":open_cart("electronics")
@@ -515,7 +520,7 @@ func handle_action(id:String)->void:
 		"wardrobe":show_wardrobe()
 		"quiz_start":start_quiz()
 		"consult":
-			add_relation("arga",6);advance_time(15);close_dialog();hud.show_toast("Saran jadwal akademik diterima")
+			add_relation("arga",6);advance_time(15);semester_event("study");close_dialog();hud.show_toast("Saran jadwal akademik diterima")
 		"cart_clear":cart.clear();show_cart()
 		"cart_pay":checkout_cart()
 		"bag":show_bag()
@@ -527,7 +532,7 @@ func handle_action(id:String)->void:
 		"talk_nara":
 			friend_count+=1;add_relation("nara",8);advance_time(10);close_dialog();hud.show_toast("Nara mengingat percakapan kalian")
 		"study":
-			study_count+=1;energy=maxi(0,energy-5);advance_time(25);mark_daily("study");close_dialog();hud.show_toast("Persiapan orientasi · "+str(study_count)+" kali belajar")
+			study_count+=1;energy=maxi(0,energy-5);advance_time(25);mark_daily("study");semester_event("study");close_dialog();hud.show_toast("Persiapan orientasi · "+str(study_count)+" kali belajar")
 		"rest":
 			if can_spend_time(15):energy=mini(100,energy+6);advance_time(15);close_dialog();hud.show_toast("Istirahat · Energi +6")
 			else:close_dialog();hud.show_toast("Sudah terlalu malam untuk beristirahat")
@@ -552,7 +557,7 @@ func handle_action(id:String)->void:
 				else:next_order()
 		"sleep":
 			if stage>=1 and zone==assigned():
-				day+=1;minute=420;energy=100;food=maxf(15,food-20);water=maxf(15,water-25)
+				day+=1;review_semester();minute=420;energy=100;food=maxf(15,food-20);water=maxf(15,water-25)
 				if stage>=4:stage=5
 				clock_accum=0
 				if posmod(day-1,7)==0:cash+=weekly_allowance
@@ -626,7 +631,7 @@ func next_order()->void:
 func finish_work()->void:
 	var wage:int=work_correct*10000+(5000 if work_correct==3 else 0)
 	add_relation("ratna",5)
-	cash+=wage;energy=maxi(0,energy-20);work_day=day;advance_time(75);mark_daily("work")
+	cash+=wage;energy=maxi(0,energy-20);work_day=day;advance_time(75);mark_daily("work");semester_event("work")
 	dialog("Shift selesai","Pesanan benar %d/3 · Upah Rp%s · Energi -20." % [work_correct,hud.money_text(wage)],[opt("Terima upah","close")])
 	hud.show_toast("+Rp"+hud.money_text(wage))
 
@@ -650,6 +655,7 @@ func new_game(update_profile:bool=true)->void:
 	day=1;minute=480;cash=int(budget["start"]);energy=80;food=75;water=75;inventory.clear();decorations.clear();cart.clear();neighborhood.apply_decor(assigned(),decorations);stage=0;visits=0;friend_count=0;work_day=0;study_count=0;clock_accum=0.0
 	roommate_memory.clear()
 	daily_progress.clear()
+	semester=SEMESTER.fresh()
 	carrying=false
 	player.set_carrying(false)
 	neighborhood.show_placed_book(assigned(),false)
@@ -662,7 +668,7 @@ func new_game(update_profile:bool=true)->void:
 func save_game(path:String=SAVE_PATH)->bool:
 	if testing and path==SAVE_PATH:path="user://p3_self_test.json"
 	var p:=player.global_position
-	var data:Dictionary={"version":4,"daily_progress":daily_progress,"relations":relations,"wardrobe":wardrobe,"weekly_allowance":weekly_allowance,"academic_points":academic_points,"academic_count":academic_count,"academic_day":academic_day,"last_quiz_score":last_quiz_score,"low_detail":low_detail,"food":food,"water":water,"inventory":inventory,"decorations":decorations,"profile":profile,"zone":zone,"roommate_memory":roommate_memory,"carrying":carrying,"day":day,"minute":minute,"cash":cash,"energy":energy,"stage":stage,"visits":visits,"friend_count":friend_count,"study_count":study_count,"work_day":work_day,"position":[p.x,p.y,p.z],"camera_yaw":player.camera_yaw}
+	var data:Dictionary={"version":4,"semester":semester,"daily_progress":daily_progress,"relations":relations,"wardrobe":wardrobe,"weekly_allowance":weekly_allowance,"academic_points":academic_points,"academic_count":academic_count,"academic_day":academic_day,"last_quiz_score":last_quiz_score,"low_detail":low_detail,"food":food,"water":water,"inventory":inventory,"decorations":decorations,"profile":profile,"zone":zone,"roommate_memory":roommate_memory,"carrying":carrying,"day":day,"minute":minute,"cash":cash,"energy":energy,"stage":stage,"visits":visits,"friend_count":friend_count,"study_count":study_count,"work_day":work_day,"position":[p.x,p.y,p.z],"camera_yaw":player.camera_yaw}
 	return SAVE_MANAGER.write_atomic(path,data)
 
 func load_game(path:String=SAVE_PATH)->bool:
@@ -712,6 +718,8 @@ func load_game(path:String=SAVE_PATH)->bool:
 	day=maxi(1,int(data.get("day",1)));minute=clampi(int(data.get("minute",480)),0,1439);cash=maxi(0,int(data.get("cash",350000)));energy=clampi(int(data.get("energy",80)),0,100);stage=clampi(int(data.get("stage",0)),0,5)
 	visits=maxi(0,int(data.get("visits",0)));friend_count=maxi(0,int(data.get("friend_count",0)));work_day=maxi(0,int(data.get("work_day",0)));study_count=maxi(0,int(data.get("study_count",0)))
 	roommate_memory=data.get("roommate_memory",{})
+	semester=SEMESTER.clean(data.get("semester",{}))
+	review_semester()
 	daily_progress={}
 	var saved_daily:Variant=data.get("daily_progress",{})
 	if saved_daily is Dictionary and int(saved_daily.get("day",0))==day:
@@ -877,6 +885,41 @@ func personal_line(id:String)->String:
 	if score>=20 and CastDesign.FOLLOW_UPS.has(id) and count%2==0:
 		return str(CastDesign.FOLLOW_UPS[id])
 	return str(lines[count%lines.size()])
+
+func review_semester()->void:
+	for w in range(SEMESTER.WEEKS):
+		SEMESTER.review_week(semester,w,day)
+
+func semester_event(track:String)->void:
+	if SEMESTER.record(semester,day,track):
+		hud.show_toast("Jurnal semester · "+str(SEMESTER.LABELS[track])+" tercatat")
+
+func show_semester()->void:
+	var w:int=SEMESTER.week(day)
+	var body:String=""
+	if day<SEMESTER.FIRST_DAY:
+		body="Semester pertama dimulai pada hari 8. Minggu ini adalah masa persiapan."
+	elif w>=0:
+		var start:int=SEMESTER.FIRST_DAY+w*7
+		var counts:Dictionary=SEMESTER.totals(semester,start,day)
+		body="Minggu %d/8 · %s\nHari %d–%d\n\n" % [w+1,SEMESTER.THEMES[w],start,start+6]
+		body+="Hari aktif: akademik %d · kerja %d · relasi %d\n" % [counts["study"],counts["work"],counts["social"]]
+		body+="Satu aktivitas per kategori per hari tercatat. Bebas memilih ritme; tidak ada kewajiban mengisi semuanya."
+	else:
+		body="Semester pertama selesai. Jejak perjalanan: "+str(semester.get("ending","seimbang"))+". Dunia tetap bisa dijelajahi."
+	var choices:Array=[]
+	for i in range(SEMESTER.WEEKS):
+		if bool(semester["reviews"].get(str(i),false)):
+			choices.append(opt("Ulasan minggu %d" % (i+1),"semester_week_"+str(i)))
+	choices.append(opt("Kembali ke agenda","agenda"))
+	dialog("Jurnal semester 1",body,choices)
+
+func show_semester_week(w:int)->void:
+	if w<0 or w>=SEMESTER.WEEKS or not bool(semester["reviews"].get(str(w),false)):
+		show_semester();return
+	var start:int=SEMESTER.FIRST_DAY+w*7
+	var c:Dictionary=SEMESTER.totals(semester,start,start+6)
+	dialog("Ulasan minggu %d" % (w+1),"Tema: "+SEMESTER.THEMES[w]+"\n\nHari aktif akademik: %d\nHari bekerja: %d\nHari bersosialisasi: %d" % [c["study"],c["work"],c["social"]],[opt("Kembali","semester")])
 
 func sync_daily()->void:
 	if int(daily_progress.get("day",0))!=day:
