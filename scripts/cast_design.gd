@@ -43,3 +43,19 @@ const CONVERSATIONS:Dictionary={
 }
 static func get_design(id:String)->Dictionary:
 	return PEOPLE.get(id,{})
+
+# Follow-ups unlock through existing relationship progress.
+const FOLLOW_UPS:Dictionary={
+	"chaca":"Gimana kamar barunya? Kalau ada yang kurang, bilang aku aja. Kita cari solusinya.",
+	"ratna":"Kalau nanti warung lagi ramai, Ibu senang kalau kamu mampir bantu.",
+	"nara":"Kemarin aku lihat cahaya bagus di kampus. Jadi pengin motret bareng teman-teman.",
+	"dika":"Aku masih nyari teman futsal. Tapi jangan sampai jadwal kuliah berantakan, ya.",
+	"reza":"Aku lagi bikin desain buat acara kampus. Kadang enak juga ada teman buat tukar pikiran.",
+	"nisa":"Tanaman di kamar mulai tumbuh. Ternyata dirawat sedikit tiap hari ada hasilnya.",
+	"sela":"Aku lagi cari teman buat kegiatan seni. Kalau kamu tertarik, kabarin aku.",
+	"maya":"Bagus kamu tetap latihan. Yang penting bukan sekadar skor, tapi memahami alasannya.",
+	"arga":"Coba susun jadwal yang realistis. Sisakan waktu buat istirahat juga.",
+	"fikri":"Kalau sudah kenal lingkungan sini, nanti coba ikut kegiatan kampus. Pelan-pelan aja.",
+	"andi":"Sekarang sudah jadi langganan, nih. Gorengan hangat biasanya ada lagi sore.",
+	"alim":"Kalau butuh keperluan kos, cek dulu di warung. Anak kos sering lupa beli sabun."
+}
