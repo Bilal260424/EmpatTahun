@@ -780,7 +780,7 @@ func kos_noticeboard(at:Vector3)->void:
 	var paper:=Color("#e9d8ad")
 	for z:float in [-.62,.62]:
 		box_at(at+Vector3(0,.90,z),Vector3(.11,1.80,.11),timber,true,"wood")
-		box_at(at+Vector3(0,.08,z),Vector3(.34,.16,.30),Color("#81786a"),true,"stone")
+		box_at(at+Vector3(0,.08,z),Vector3(.34,.16,.30),Color("#81786a"),true,"paver")
 	box_at(at+Vector3(0,1.40,0),Vector3(.13,.82,1.48),timber,true,"wood")
 	box_at(at+Vector3(.075,1.40,0),Vector3(.025,.69,1.32),Color("#b69264"),false,"wood")
 	# Pinned notices occupy separate panels; no coplanar surfaces.
@@ -795,7 +795,7 @@ func frontage_planter(at:Vector3)->void:
 	var clay:=Color("#a16a4c")
 	var rim:=Color("#c18b66")
 	box_at(at+Vector3(0,.20,0),Vector3(.70,.40,1.32),clay,true,"brick")
-	box_at(at+Vector3(0,.41,0),Vector3(.78,.10,1.40),rim,false,"stone")
+	box_at(at+Vector3(0,.41,0),Vector3(.78,.10,1.40),rim,false,"paver")
 	box_at(at+Vector3(0,.47,0),Vector3(.58,.025,1.17),Color("#554737"))
 	for i:int in range(3):
 		var p:=at+Vector3(0,.58,-.38+float(i)*.38)
@@ -803,7 +803,7 @@ func frontage_planter(at:Vector3)->void:
 
 func courtyard_lamp(at:Vector3)->void:
 	var iron:=Color("#51594e")
-	box_at(at+Vector3(0,.08,0),Vector3(.30,.16,.30),Color("#8b8371"),true,"stone")
+	box_at(at+Vector3(0,.08,0),Vector3(.30,.16,.30),Color("#8b8371"),true,"paver")
 	box_at(at+Vector3(0,1.03,0),Vector3(.075,1.94,.075),iron,true,"metal")
 	box_at(at+Vector3(0,2.03,0),Vector3(.28,.26,.28),Color("#e6c995"))
 	box_at(at+Vector3(0,2.19,0),Vector3(.38,.08,.38),iron,false,"metal")
