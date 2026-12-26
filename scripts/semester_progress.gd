@@ -13,7 +13,7 @@ static func week(day:int)->int:
 	return int((day-FIRST_DAY)/7)
 
 static func fresh()->Dictionary:
-	return {"days":{},"reviews":{},"ending":""}
+	return {"days":{},"reviews":{},"projects":{},"ending":""}
 
 static func clean(raw:Variant)->Dictionary:
 	var result:Dictionary=fresh()
@@ -33,6 +33,11 @@ static func clean(raw:Variant)->Dictionary:
 	if reviews is Dictionary:
 		for w in range(WEEKS):
 			if bool(reviews.get(str(w),false)):result["reviews"][str(w)]=true
+	var projects:Variant=raw.get("projects",{})
+	if projects is Dictionary:
+		for w in range(WEEKS):
+			var track:String=str(projects.get(str(w),""))
+			if track in TRACKS:result["projects"][str(w)]=track
 	var ending:String=str(raw.get("ending",""))
 	if ending in ["akademik","mandiri","relasi","seimbang"]:result["ending"]=ending
 	return result
@@ -71,3 +76,14 @@ static func ending_for(counts:Dictionary)->String:
 		elif n==best:tied=true
 	if best==0 or tied:return "seimbang"
 	return {"study":"akademik","work":"mandiri","social":"relasi"}.get(winner,"seimbang")
+
+## Weekly projects are optional and can be completed only once per week.
+static func project_done(state:Dictionary,w:int)->bool:
+	return bool(state.get("projects",{}).get(str(w),false))
+
+static func complete_project(state:Dictionary,day:int,track:String)->bool:
+	var w:int=week(day)
+	if w<0 or track not in TRACKS or project_done(state,w):return false
+	state["projects"][str(w)]=track
+	record(state,day,track)
+	return true
