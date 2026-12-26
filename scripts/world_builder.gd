@@ -188,6 +188,7 @@ func build_street() -> void:
 	box_at(Vector3(-2.65,1.65,-34.2),Vector3(.19,3.3,.19),Color("#665746"),true,"metal")
 	board(Vector3(-4.1,3.15,-34.2),Vector3(3.25,.54,.14),"INSTITUT BUITENZORG",Color("#815335"),Color("#f9e9c5"),.006)
 	marks["campus_gate"]=Vector3(-4.10,0,-33.3)
+	build_neighborhood_details()
 	build_horizon()
 
 func retail(at:Vector3,size:Vector2,title:String,accent:Color,secondary:Color,front_east:bool,kind:String)->void:
@@ -836,3 +837,32 @@ func room_wall_kit(at:Vector3,inward_east:bool,rose:bool)->void:
 	box_at(at+Vector3(facing*.091,1.51,0),Vector3(.012,.29,.025),accent)
 	for z:float in [-.12,.12]:
 		box_at(at+Vector3(facing*.095,1.60,z),Vector3(.012,.12,.13),accent)
+
+# Street-scale details: separate from interaction anchors and pedestrian lanes.
+func build_neighborhood_details()->void:
+	# Painted house numbers and ventilation grilles on the rear residential row.
+	for z:float in [-8.4,1.0,11.2]:
+		vent_panel(Vector3(-15.48,0,z),1.0)
+	for z:float in [-23.0,-13.8,-4.5,4.7,14.7]:
+		vent_panel(Vector3(13.68,0,z),-1.0)
+	# Sidewalk seating and small planters stay in the frontage recess.
+	# No objects are placed in the 1.9 m pedestrian corridor.
+	for z:float in [-28.1,-20.6]:
+		frontage_planter(Vector3(-6.7,0,z))
+	for z:float in [11.0,17.8]:
+		frontage_planter(Vector3(6.5,0,z))
+	# Drain covers and painted utility markings lie flush with the road.
+	for z:float in [-25,-12,2,22]:
+		box_at(Vector3(2.78,.035,z),Vector3(.36,.025,.52),Color("#555852"),false,"metal")
+		for k in range(4):
+			box_at(Vector3(2.78,.051,z-.17+float(k)*.11),Vector3(.25,.008,.025),Color("#343936"))
+	# Street-side low retaining planters frame the boarding courtyard.
+	for z:float in [3.25,5.45]:
+		box_at(Vector3(-8.5,.23,z),Vector3(.65,.46,.62),Color("#aa7454"),true,"brick")
+		plant(Vector3(-8.5,.46,z),.34)
+
+func vent_panel(at:Vector3,facing:float)->void:
+	# High wall vents are decorative and do not obstruct doors.
+	box_at(at+Vector3(facing*.035,2.18,0),Vector3(.07,.48,.95),Color("#77796e"),false,"metal")
+	for k in range(4):
+		box_at(at+Vector3(facing*.08,2.02+float(k)*.105,0),Vector3(.06,.035,.82),Color("#a4a397"))
