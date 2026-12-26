@@ -53,7 +53,17 @@ func _construct(profile:Dictionary) -> void:
 	if packed==null: return
 	model=packed.instantiate() as Node3D
 	add_child(model)
-	model.scale=Vector3.ONE*0.96
+	# Per-character silhouette: width, height, depth.
+	var shapes:Array[Vector3]=[
+		Vector3(1.00,.98,.96),Vector3(.96,.97,.98),Vector3(1.12,1.02,1.04),
+		Vector3(.91,1.06,.94),Vector3(.94,.96,.93),Vector3(1.13,1.04,1.08),
+		Vector3(.92,.95,.94),Vector3(1.02,1.00,1.02),Vector3(1.08,1.02,1.04),
+		Vector3(.97,.98,.97),Vector3(1.09,.95,1.08),Vector3(1.06,.96,1.03),
+		Vector3(1.15,1.01,1.12),Vector3(.96,1.00,.98),Vector3(1.12,1.04,1.08),
+		Vector3(.94,1.05,.96),Vector3(.98,.97,.98),Vector3(.96,.98,.96),
+		Vector3(1.08,1.02,1.03),Vector3(1.12,.98,1.08)]
+	var body:Vector3=shapes[posmod(int(profile.get("variant",0)),shapes.size())]
+	model.scale=body*0.96
 	var cache:Dictionary={}
 	_style_node(model,profile,cache)
 	set_face_variant(int(profile.get("variant",0)))
@@ -119,9 +129,34 @@ func set_face_variant(value:int)->void:
 		if key.begins_with("Eye") or key.begins_with("Iris"):
 			n.scale.x*=eye_width
 			n.position.x*=.96+float(face_variant%4)*.03
+		if key=="HeadSkin" and n is MeshInstance3D:
+			_sculpt_jaw(n as MeshInstance3D,[.94,.98,1.12,.86,1.02,1.14,.90,1.05,.95,1.08][face_variant%10])
 		if key.begins_with("Nose"):n.scale*=Vector3(nose_size,1.0,nose_size)
 		if key.begins_with("Ear"):n.scale*=1.0+float(face_variant%3-1)*.09
 		face_rest[key]={"position":n.position,"scale":n.scale,"rotation":n.rotation}
+
+func _sculpt_jaw(part:MeshInstance3D, jaw:float)->void:
+	# Work on a private mesh; never alter the shared imported GLB.
+	if not part.has_meta("jaw_source"):part.set_meta("jaw_source",part.mesh)
+	var source:Mesh=part.get_meta("jaw_source") as Mesh
+	if source==null:return
+	var bounds:AABB=source.get_aabb()
+	if bounds.size.y<0.0001:return
+	var result:ArrayMesh=ArrayMesh.new()
+	for surface in range(source.get_surface_count()):
+		var arrays:Array=source.surface_get_arrays(surface)
+		if arrays.is_empty() or arrays[Mesh.ARRAY_VERTEX]==null:return
+		var vertices:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+		for i in range(vertices.size()):
+			var v:Vector3=vertices[i]
+			var h:float=clampf((v.y-bounds.position.y)/bounds.size.y,0.0,1.0)
+			var weight:float=1.0-smoothstep(.12,.55,h)
+			v.x=bounds.get_center().x+(v.x-bounds.get_center().x)*lerpf(1.0,jaw,weight)
+			vertices[i]=v
+		arrays[Mesh.ARRAY_VERTEX]=vertices
+		result.add_surface_from_arrays(source.surface_get_primitive_type(surface),arrays)
+		result.surface_set_material(surface,source.surface_get_material(surface))
+	part.mesh=result
 
 func set_social_pose(value:String)->void:
 	if value==social_pose:return
