@@ -127,20 +127,20 @@ func _ready() -> void:
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(overlay)
-	dialog_panel = _panel(Color("#f4ead7"))
+	dialog_panel = _panel(Color("#233633"))
 	dialog_panel.set_anchor(SIDE_LEFT,0.5)
 	dialog_panel.set_anchor(SIDE_RIGHT,0.5)
 	dialog_panel.set_anchor(SIDE_TOP,0.5)
 	dialog_panel.set_anchor(SIDE_BOTTOM,0.5)
-	dialog_panel.offset_left = -404
-	dialog_panel.offset_right = 404
+	dialog_panel.offset_left = -420
+	dialog_panel.offset_right = 420
 	dialog_panel.offset_top = -312
 	dialog_panel.offset_bottom = 312
 	overlay.add_child(dialog_panel)
 	var layout := VBoxContainer.new()
-	layout.add_theme_constant_override("separation",12)
+	layout.add_theme_constant_override("separation",16)
 	dialog_panel.add_child(layout)
-	dialog_title = _label("",32,Color("#72432c"))
+	dialog_title = _label("",34,Color("#f3d29a"))
 	dialog_title.add_theme_font_override("font",HEADING)
 	dialog_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layout.add_child(dialog_title)
@@ -154,7 +154,7 @@ func _ready() -> void:
 	contents.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	contents.add_theme_constant_override("separation",16)
 	dialog_scroll.add_child(contents)
-	dialog_text = _label("",25,Color("#352f29"))
+	dialog_text = _label("",22,Color("#eee8da"))
 	dialog_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dialog_text.size_flags_vertical = Control.SIZE_FILL
 	contents.add_child(dialog_text)
@@ -211,8 +211,8 @@ func _style(color: Color, rounding: int = 10) -> StyleBoxFlat:
 
 func _panel(color: Color = Color(0.96,0.91,0.83,0.96)) -> PanelContainer:
 	var p := PanelContainer.new()
-	var sty := _style(color,10)
-	sty.border_color = Color("#b69a78")
+	var sty := _style(color,14)
+	sty.border_color = Color("#829080")
 	sty.set_border_width_all(1)
 	p.add_theme_stylebox_override("panel",sty)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -233,12 +233,12 @@ func _button(value: String) -> Button:
 	b.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	b.custom_minimum_size.y = 52
 	b.add_theme_font_override("font",HEADING)
-	b.add_theme_font_size_override("font_size",21)
+	b.add_theme_font_size_override("font_size",19)
 	b.add_theme_color_override("font_color",Color("#fff5df"))
 	b.add_theme_color_override("font_disabled_color",Color("#9a9182"))
-	b.add_theme_stylebox_override("normal",_style(Color("#80553b"),7))
-	b.add_theme_stylebox_override("hover",_style(Color("#ad7450"),7))
-	b.add_theme_stylebox_override("pressed",_style(Color("#5b3d2c"),7))
+	b.add_theme_stylebox_override("normal",_style(Color("#405c55"),7))
+	b.add_theme_stylebox_override("hover",_style(Color("#597a6d"),7))
+	b.add_theme_stylebox_override("pressed",_style(Color("#2b443e"),7))
 	b.add_theme_stylebox_override("disabled",_style(Color("#d8cbaf"),7))
 	return b
 
