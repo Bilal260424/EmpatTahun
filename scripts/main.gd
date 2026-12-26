@@ -1178,6 +1178,8 @@ func self_test()->void:
 		ok=expect(ResourceLoader.exists("res://assets/portraits/"+portrait+".svg"),"portrait "+portrait) and ok
 	ok=expect(audit["hair_count"]==1 and audit["selected"]=="HairWave" and int(audit["overrides"])>0,"actual hairstyle visibility and customizable material overrides") and ok
 	var chaca_visual:ActorVisual=npcs["chaca"].visual
+	ok=expect(creator.actor.face.has("HeadSkin") and creator.actor.face["HeadSkin"].mesh is ArrayMesh,"preview uses sculpted head geometry") and ok
+	ok=expect(chaca_visual.pivots.has("HeadPivot") and chaca_visual.pivots["HeadPivot"].get_child_count()>10,"Chaca head and finishing geometry attached") and ok
 	ok=expect(is_instance_valid(chaca_visual.model) and chaca_visual.pivots.has("TorsoPivot"),"Chaca model and costume attachment anchor") and ok
 	chaca_visual.set_social_pose("greet")
 	ok=expect(chaca_visual.social_pose=="greet","NPC greeting pose can be activated") and ok
